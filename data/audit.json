@@ -1,0 +1,25 @@
+{
+  "season": 0,
+  "games": 2640,
+  "openings": 24,
+  "attempts": 97556,
+  "reasons": {
+    "five": 2313,
+    "forbidden_double_four": 60,
+    "forbidden_double_three": 148,
+    "forbidden_overline": 15,
+    "illegal": 13,
+    "move_limit": 63,
+    "overline_win": 20,
+    "timeout": 8
+  },
+  "historical_limits": "No original binary or referee hashes, memory measurements or illegal move coordinates",
+  "sha256": {
+    "arena/openings.json": "d3f7abe6537c6148f07c307832743f1b7c6e56b2a2f16b02f7a0d4cf7e9e8790",
+    "data/games.json": "1fd442ee2c3e221aaab6196e7419abda4d09a57038c6f10b16fb6635579f3306",
+    "data/prior-ratings.json": "5adefde5ccae1a31a1f532814e7ec10370d2f320dece187c874e223f3b4bdf2e",
+    "checks.py": "91d07675fd6bb2d0b529502541bc0afdf354bd68f603fe64a395a9974625674f"
+  },
+  "hashing": "source/ paths, LF line endings",
+  "paired": "A minus B, low, high, wins, draws, losses. Opening bootstrap n=1000, seed=20261226, indices 24/974 for higher rating minus lower, reverse by sign"
+}

@@ -2,10 +2,12 @@
 """Builds the whole static site from data/games.json. Usage: build.py OUT_DIR
 Change BASE if the site moves to another address."""
 import csv,hashlib,html,json,math,os,random,re,shutil,sys
+from dashboard import localize, mast, comparison, pairs, archive, COPY
+from checks import check
 BASE="https://gomokurank.github.io/";REPO="https://github.com/gomokurank/gomokurank.github.io"
 KOMI="https://nasser-lim.github.io/komi-omok/";NAME="Gomoku Rank";LOGO='<svg viewBox="0 0 34 34" width="34" height="34" aria-hidden="true"><path fill="#e2b263" d="M0 0h34v34H0z"/><path stroke="#1b1409" d="M0 17h34M17 0v34" /><circle cx="17" cy="17" r="11" fill="#121413"/><circle cx="13" cy="12.500" r="3" fill="#6b706c"/></svg>';GOMOCUP="https://gomocup.org/static/tournaments/2026/results/renju/_result.txt"
 HERE=os.path.dirname(os.path.abspath(__file__));SRC=HERE+"/src";OUT=sys.argv[1]
-VER=lambda f:f"/{f}?v="+hashlib.sha256(open(f"{SRC}/{f}","rb").read()).hexdigest()[:8]   # a new address when the file changes, so browsers never mix old styles with new pages
+VER=lambda f:f"/{f}?v="+hashlib.sha256(open(f"{SRC}/{f}","rb").read().replace(b"\r\n",b"\n")).hexdigest()[:8]   # a new address when the file changes, so browsers never mix old styles with new pages
 ns={};exec(open(SRC+"/text.py",encoding="utf-8").read(),ns);CODES,T,R,ENG=ns["CODES"],ns["T"],ns["R"],ns["ENGINES"]
 e=html.escape;ALL=[c for c,_ in CODES];IDS=list(ENG);NM={i:f"{ENG[i][0]} {ENG[i][1]}" for i in IDS}   # an engine is always shown with its version
 NV=lambda i:f'{ENG[i][0]} <small class="ver">{ENG[i][1]}</small>'
@@ -13,6 +15,11 @@ games=json.load(open(HERE+"/data/games.json"));N=len(games);OPS=sorted({g["openi
 CNT=[sum(i in(g["black"],g["white"]) for g in games) for i in IDS];PER=str(CNT[0]) if len(set(CNT))==1 else f"{min(CNT)}–{max(CNT)}";lab=lambda i:"abcdefghijklmno"[i%15]+str(15-i//15)
 slug=lambda g:f'games/{g["no"]:04d}-{g["black"]}-vs-{g["white"]}/'
 pts=lambda g,i:.5 if g["winner"]==0 else float((g["black"] if g["winner"]==1 else g["white"])==i)
+
+ops=json.load(open(HERE+"/arena/openings.json"))
+check(games,ops,IDS)
+prior=json.load(open(HERE+"/data/prior-ratings.json"))
+for locale in ALL: localize(T[locale],R[locale],locale)
 
 # ---------- ratings: Bradley-Terry, draw = half a win, plus one virtual draw against an average (2000) opponent ----------
 IX={i:k for k,i in enumerate(IDS)};K=len(IDS)
@@ -60,13 +67,14 @@ def winline(g):
 def board(g,nums=True):
     m=g["moves"];x,y=P(m[-1]%15),P(m[-1]//15);lb=f'{NM[g["black"]]} (Black) v {NM[g["white"]]} (White), {len(m)}'
     return f'<svg class="b" viewBox="0 0 408 408" role="img" aria-label="{e(lb)}">{GRID}{COORD if nums else ""}{winline(g)}<g class="st">{"".join(stone(k,v,nums) for k,v in enumerate(m,1))}</g><circle class="mk" cx="{x}" cy="{y}" r="11.5"/></svg>'
+def played(g,key):return g[key][:len(g["moves"])-g["opening"]]
 def est(g):
-    """Black's share in percent after each move: the mean of the latest evaluation of each engine that reports one. None before the first."""
+    """Black's index after each move: the mean of the latest evaluation of each engine that reports one. None before the first."""
     last=[None,None];out=[None]*g["opening"]
-    for j,v in enumerate(g["eval"]):
+    for j,v in enumerate(played(g,"eval")):
         if v is not None:last[(g["opening"]+j)%2]=v
         a=[x for x in last if x is not None];out.append(round(50+sum(a)/len(a)/2) if a else None)
-    return out if sum(v is not None for v in g["eval"])>=4 else []
+    return out if sum(v is not None for v in played(g,"eval"))>=4 else []
 def turning(g):
     """The move from which the winner stayed in front until the end."""
     E=est(g)
@@ -74,7 +82,7 @@ def turning(g):
     k=len(E);ok=(lambda v:v is not None and v>50) if g["winner"]==1 else (lambda v:v is not None and v<50)
     while k and ok(E[k-1]):k-=1
     return k+1 if k<len(E)-1 and k and E[k-1] is not None else None
-def reports(g):return [i for c,i in enumerate((g["black"],g["white"])) if any(v is not None for j,v in enumerate(g["eval"]) if (g["opening"]+j)%2==c)]
+def reports(g):return [i for c,i in enumerate((g["black"],g["white"])) if any(v is not None for j,v in enumerate(played(g,"eval")) if (g["opening"]+j)%2==c)]
 def verdict(v,t):
     if 45<=v<=55:return t["even"]
     return t["wng" if v>=85 or v<=15 else "ahd"].format(x=t["black"] if v>50 else t["white"])
@@ -88,7 +96,7 @@ def wins(g,t,ctl=""):
     v=E[-1];n=len(E);d,x0=area(E);T_=turning(g);step=10 if n<=70 else 20 if n<=140 else 40
     tick="".join(f'<span style="left:{k/n*100:.1f}%">{k}</span>' for k in range(step,n+1,step))
     q=reports(g);wn=t["black"] if g["winner"]==1 else t["white"]
-    return f'''<div class="wp" data-w="{g["winner"]}" data-e="{",".join("" if x is None else str(x) for x in E)}"><div class="wv"><span><i class="s k"></i><span data-i="black">{t["black"]}</span> <b class="pb">{v}%</b></span><b class="vd">{t["won"].format(x=wn) if g["winner"] else verdict(v,t)}</b><span><b class="pw">{100-v}%</b> <span data-i="white">{t["white"]}</span> <i class="s"></i></span></div><div class="wb"><i style="width:{v}%"></i></div>
+    return f'''<div class="wp" data-w="{g["winner"]}" data-e="{",".join("" if x is None else str(x) for x in E)}"><div class="index-label"><span data-i="est">{t["est"]}</span> · 0–100</div><div class="wv"><span><i class="s k"></i><span data-i="black">{t["black"]}</span> <b class="pb">{v}</b></span><b class="vd">{t["won"].format(x=wn) if g["winner"] else verdict(v,t)}</b><span><b class="pw">{100-v}</b> <span data-i="white">{t["white"]}</span> <i class="s"></i></span></div><div class="wb"><i style="width:{v}%"></i></div>
 <div class="gw"><svg class="eg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="ar" d="{d}"/></svg><i class="op0" style="width:{x0:.1f}%"></i><i class="mid"></i>{f'<i class="tn" style="left:{T_/n*100:.1f}%"></i>' if T_ else ""}<i class="veil"></i><i class="cu"></i><b class="tip" hidden></b>{ctl}</div><div class="tk">{tick}</div>{f'<p class="tnp"><i></i><a href="#{T_}" data-i="turn" data-x="{"black" if g["winner"]==1 else "white"}" data-v="{T_}">{t["turn"].format(x=wn,n=T_)}</a></p>' if T_ else ""}<p class="sm" data-i="{"eg" if len(q)>1 else "eg1"}" data-x="={NM[q[0]]}">{t["eg"] if len(q)>1 else t["eg1"].format(x=NM[q[0]])}</p></div>'''
 def who(g,t,extra=("",""),score=False):
     s=("½","½") if g["winner"]==0 else ("1","0") if g["winner"]==1 else ("0","1")
@@ -108,14 +116,14 @@ def people(a):return [{"@type":"Person","name":x} for x in a.replace(" and contr
 def page(lang,path,title,desc,body,multi=True,ld=(),js=("board.js",),defs=True):
     t=T[lang];full=pre(lang)+path;L=lambda p,l=lang:"/"+pre(l)+p
     alt="".join(f'<link rel="alternate" hreflang="{c}" href="{BASE}{pre(c)}{path}">' for c in ALL)+f'<link rel="alternate" hreflang="x-default" href="{BASE}{path}">' if multi else ""
-    lang_nav="".join(f'<a lang="{c}" hreflang="{c}" href="{L(path if multi else "",c)}"{" aria-current=\"page\"" if c==lang else ""}>{n}</a>' for c,n in CODES)
+    lang_nav="".join(f'<a lang="{c}" hreflang="{c}" href="{L(path if multi else "",c)}"{" aria-current=page" if c==lang else ""}>{n}</a>' for c,n in CODES)
     write(full+"index.html",f'''<!DOCTYPE html>
 <html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)}</title><meta name="description" content="{e(desc)}">
 <link rel="canonical" href="{BASE}{full}">{alt}<meta name="robots" content="max-image-preview:large">
 <meta property="og:type" content="website"><meta property="og:site_name" content="{NAME}"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{BASE}{full}"><meta property="og:image" content="{BASE}og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="{NAME}: {e(T[lang]["h1"])}"><meta property="og:locale" content="{t["loc"]}"><meta name="twitter:card" content="summary_large_image">
 <link rel="alternate" type="application/json" title="{NAME} data" href="/data/games.json"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="{VER("style.css")}">{"".join(f'<script src="{VER(j)}" defer></script>' for j in js)}
-{"".join('<script type="application/ld+json">'+json.dumps(x,ensure_ascii=False).replace("<","\\u003c")+"</script>" for x in ld)}</head><body>{DEFS if defs else ""}
+{"".join('<script type="application/ld+json">'+json.dumps(x,ensure_ascii=False).replace("<",chr(92)+"u003c")+"</script>" for x in ld)}</head><body>{DEFS if defs else ""}
 <header><div class="w"><b><a href="{L("")}">{LOGO}{NAME}</a></b><nav>{"".join(f'<a href="{L(p)}"{" aria-current=page" if p==path else ""}>{n}</a>' for p,n in zip(("","games/","rules/"),t["nav"]))}</nav><nav class="lang" aria-label="Language">{lang_nav}</nav></div></header>
 <main>{body(L)}</main>
 <footer><div class="w"><p>{t["foot"]}</p><p><a href="{REPO}">GitHub</a> · <time datetime="{DATE}">{DATE}</time></p></div></footer></body></html>''');urls.append((full,path if multi else None))
@@ -134,6 +142,8 @@ pick=[("up",max(games,key=up)),("sh",min(won,key=ln)),("lo",max(won,key=ln))]+[(
 lead=max((g for g in won if 40<=ln(g)<=70 and len(reports(g))==2),key=lambda g:(EL[g["black"]]+EL[g["white"]]))
 lo,hi=min(r["lo"] for r in rows)-40,max(r["hi"] for r in rows)+40;pos=lambda v:(v-lo)/(hi-lo)*100
 cell={(a,b):[g for g in games if {g["black"],g["white"]}=={a,b}] for a in IDS for b in IDS if a!=b}
+diffs=pairs(IX,elo,bs,cell,pts)
+write("data/paired.json",json.dumps(diffs,separators=(",",":")))
 num=lambda v:f"{v:g}".replace(".5","½").replace("0½","½") if v<1 else f"{v:g}".replace(".5","½")
 
 # ---------- how each opening has turned out for Black ----------
@@ -160,23 +170,25 @@ for lang in ALL:
     dataset={"@context":"https://schema.org","@type":"Dataset",**DATA,"name":"Gomoku Rank season 0: renju engine games","description":f"{N:,} renju games between {K} engines ({', '.join(NM.values())}) at one second a move, from {len(OPS)} fixed openings with colours swapped. Includes moves, time per move, engine evaluations, results and ratings.","url":BASE+"games/","version":f"season 0, {DATE}","datePublished":"2026-12-26","dateModified":DATE,"temporalCoverage":f'{min(g["date"] for g in games)[:10]}/{DATE}',"inLanguage":"en","isAccessibleForFree":True,"keywords":["gomoku","renju","omok","wuziqi","five in a row","gomoku engine","engine rating","Elo","game records"],"measurementTechnique":["Round-robin engine games over the Gomocup protocol","Bradley–Terry rating on the Elo scale"],"variableMeasured":["Elo rating","95% rating range","game result","moves","time per move in milliseconds","engine evaluation"],"creator":ORG,**({"license":LICENSE} if LICENSE else {}),"distribution":[{"@type":"DataDownload","name":y.upper(),"encodingFormat":x,"contentUrl":BASE+"data/games."+y} for x,y in(("application/json","json"),("text/csv","csv"),("application/x-go-sgf","sgf"))]}
     def home(L):
         c=t["cols"]
-        tr="".join(f'<tr><td class="rk"><i class="rs{" t" if k<4 else ""}">{k}</i></td><td class="nm"><a href="{L("engines/"+r["id"]+"/")}">{NV(r["id"])}</a><small class="au">{e(ENG[r["id"]][2])}</small></td><td class="n big">{r["elo"]}<small class="rg">{r["lo"]}–{r["hi"]}</small></td><td class="bw">{scale(r)}</td><td class="wd">{split(r["w"],r["d"],r["l"],t)}</td><td class="n sc">{r["score"]*100:{".1f" if r["score"]<.01 else ".0f"}}%</td></tr>' for k,r in enumerate(rows,1))
-        lead5="".join(f'<li><a href="{L("engines/"+r["id"]+"/")}"><i class="rs{" t" if k<4 else ""}">{k}</i><span>{NV(r["id"])}</span><strong>{r["elo"]}</strong></a></li>' for k,r in enumerate(rows[:5],1))
+        tr="".join(f'<tr><td class="rk"><i class="rs{" t" if k<4 else ""}">{k}</i></td><td class="nm"><a href="{L("engines/"+r["id"]+"/")}">{NV(r["id"])}</a></td><td class="n big">{r["elo"]}<small class="rg">{r["lo"]}–{r["hi"]}</small></td><td class="bw">{scale(r)}</td><td class="wd">{split(r["w"],r["d"],r["l"],t)}</td><td class="n sc">{r["score"]*100:.1f}%</td></tr>' for k,r in enumerate(rows,1))
         cards="".join(f'<a class="{"wide" if q==0 else ""}" href="/{slug(g)}">{board(g,False)}<span><b>{t[k]}</b><br>{res(g,t)+"<br>" if g["winner"] else ""}<span class="sm mut">{NM[g["black"]]} – {NM[g["white"]]}, {t["mv"].format(n=ln(g))}</span></span></a>' for q,(k,g) in enumerate(pick))
         def cx(a,b):
             if a==b:return "<td class=x></td>"
-            p=sum(pts(g,a) for g in cell[a,b]);q=p/len(cell[a,b]);return f'<td style="--q:{q*100:.0f}%"><a href="{L("games/")}#{a}+{b}" title="{NM[a]} – {NM[b]}: {num(p)} / {len(cell[a,b])}">{num(p)}</a></td>'
+            p=sum(pts(g,a) for g in cell[a,b]);q=p/len(cell[a,b]);return f'<td style="--q:{q*100:.0f}%;--fg:{"white" if q>=.71 else "#061524"}"><a href="{L("games/")}#{a}+{b}" title="{NM[a]} – {NM[b]}: {num(p)} / {len(cell[a,b])}">{num(p)}</a></td>'
         order=[r["id"] for r in rows];cr="".join(f'<tr><th class="name">{NV(a)}</th>{"".join(cx(a,b) for b in order)}</tr>' for a in order)
-        return f'''<div class="hero"><div class="t"><h1>{t["h1"]}</h1><p>{fm(t["lead"])}</p><ol class="l5">{lead5}</ol><p class="sm mut">{top}</p><p class="btns"><a class="btn" href="#ranking">{t["rkh"]}</a><a class="btn o" href="{L("games/")}">{fm(t["allg"])}</a></p></div>
-<div class="stage live" id="live" data-live='{json.dumps(LIVE,separators=(",",":"))}' data-t='{e(json.dumps({k:t[k] for k in("won","draw","move","nxt","black","white","even","ahd","wng","fo")},ensure_ascii=False))}'><div class="v"><div class="lh"><h2>{t["bc"]}</h2><span class="mc">{t["move"].format(n=ln(lead))}</span></div>{who(lead,t)}{board(lead)}{wins(lead,t)}<div class="lf"><b class="rs">{res(lead,t)}</b><a class="op" href="/{slug(lead)}">{t["opn"]}</a></div><p class="sm nx"></p><p class="sm">{t["bcn"]}</p></div></div></div>
-<section id="ranking"><div class="w"><h2>{t["rkh"]}</h2><p>{fm(t["prov"])} <a href="#rating">{t["rtl"]}</a></p><table class="rank"><thead><tr><th></th><th>{c[0]}</th><th class="n">{c[1]}</th><th class="bw"><div class="ax" aria-label="{c[2]}">{AXH}</div></th><th class="wd">{t["wdl"]}</th><th class="n sc">{c[3]}</th></tr></thead><tbody>{tr}</tbody></table></div></section>
+        return f'''{mast(lang,t,nf,K,len(OPS),DATE,L)}
+<div class="desk w"><div id="ranking"><div class="stand"><h2>{t["rkh"]}</h2><a href="{L("games/")}">{fm(t["allg"])} ↗</a></div>
+<table class="rank"><thead><tr><th>#</th><th>{c[0]}</th><th class="n">{c[1]}</th><th class="bw">{c[2]}<div class="ax" aria-label="{c[2]}">{AXH}</div></th><th class="wd">{t["wdl"]}</th><th class="n sc">{c[3]}</th></tr></thead><tbody>{tr}</tbody></table>
+<p class="sm mut">{fm(t["prov"])} <a href="#rating">{t["rtl"]}</a></p>
+{comparison(lang,t,L,NM,diffs,order)}</div>
+<aside><div class="stage live" id="live" data-live='{json.dumps(LIVE,separators=(",",":"))}' data-t='{e(json.dumps({k:t[k] for k in("won","draw","move","nxt","black","white","even","ahd","wng","fo")},ensure_ascii=False))}'><div class="v"><div class="lh"><h2>{t["bc"]}</h2><span class="mc">{t["move"].format(n=ln(lead))}</span></div>{who(lead,t)}{board(lead)}{wins(lead,t)}<div class="lf"><b class="rs">{res(lead,t)}</b><a class="op" href="/{slug(lead)}">{t["opn"]}</a></div><p class="sm nx"></p><p class="sm">{t["bcn"]}</p></div></div><a class="audit-link" href="{L('rules/')}#audit">{COPY[lang][11]} ↗</a></aside></div>
 <section class="pick"><div class="w"><h2>{t["pick"]}</h2><div class="gl">{cards}</div><p class="btns"><a class="btn o" href="{KOMI}">{t["playk"]}</a></p></div></section>
 <section><div class="w"><h2>{t["cross"]}</h2><p>{t["crossp"]}</p><div class="scroll"><table class="cross"><thead><tr><th class="name"></th>{"".join(f"<th>{NV(b)}</th>" for b in order)}</tr></thead><tbody>{cr}</tbody></table></div></div></section>
 <section id="rating"><div class="w"><h2>{t["rtl"]}</h2><div class="qa">{"".join(f"<div><h3>{a}</h3><p>{b}</p></div>" for a,b in t["rt"])}</div></div></section>
 <section class="kaya"><div class="w"><h2>{t["how"]}</h2><dl class="facts">{"".join(f"<div><dt>{fm(a)}</dt><dd>{b}</dd></div>" for a,b in t["facts"])}</dl><p><a href="{L("rules/")}#openings">{t["oh"]}</a></p></div></section>
 <section id="coi"><div class="w two"><h2>{t["coi"]}</h2><p class="lg">{t["coip"]}</p></div></section>
 <section><div class="w"><h2>{t["faqh"]}</h2><div class="qa">{"".join(f"<div><h3>{a}</h3><p>{b}</p></div>" for a,b in t["faq"])}</div><p class="btns"><a class="btn" href="{REPO}/issues/new">{t["enter"]}</a></p></div></section>'''
-    page(lang,"",fm(t["title"]),fm(t["desc"]),home,True,ld,("board.js","live.js"))
+    page(lang,"",fm(t["title"]),fm(t["desc"]),home,True,ld,("board.js","live.js","compare.js"))
     def gtable(gs):
         c=t["gcol"]
         def nm(g,s):
@@ -184,7 +196,7 @@ for lang in ALL:
         return f'<table class="gt"><thead><tr><th>{c[0]}</th><th>{c[1]}</th><th>{c[2]}</th><th>{c[3]}</th><th class="n">{c[4]}</th></tr></thead><tbody>'+"".join(f'<tr data-e="{g["black"]} {g["white"]}"><td><a href="/{slug(g)}">{g["no"]}</a></td><td>{nm(g,1)}</td><td>{nm(g,2)}</td><td>{"½–½" if g["winner"]==0 else "1–0" if g["winner"]==1 else "0–1"}</td><td class="n">{ln(g)}</td></tr>' for g in gs)+"</tbody></table>"
     def arch(L):return f'<section class="top"><div class="w"><h1>{t["gh"]}</h1><p class="sp">{fm(t["lead"])}</p><div class="bar2"><label>{t["filt"]} <select id="ef"><option value="">{t["all"]}</option>{"".join(f"<option value={i}>{NM[i]}</option>" for i in IDS)}</select></label><label>{t["opp"]} <select id="eo"><option value="">{t["all"]}</option>{"".join(f"<option value={i}>{NM[i]}</option>" for i in IDS)}</select></label><output id="ec" data-t="{t["cnt"]}">{t["cnt"].format(n=nf)}</output><span>{t["dl"]}: <a download href="/data/games.sgf">SGF</a> <a download href="/data/games.csv">CSV</a> <a download href="/data/games.json">JSON</a> (<a rel="license" href="{LICENSE}">CC BY 4.0</a>)</span></div>{gtable(games)}</div></section>'
     page(lang,"games/",f'{t["gh"]} | {NAME}',fm(t["gd"]),arch,True,[crumbs(lang,(t["gh"],"games/"))]+([dataset] if lang=="en" else []))
-    def rules(L):return f'<section class="top"><div class="w"><h1>{t["rh"]}</h1><p class="sp">{t["rp"]}</p><table class="rules">{"".join(f"<tr><th>{a}</th><td>{b}</td></tr>" for a,b in R[lang])}</table></div></section><section id="openings"><div class="w"><h2>{t["oh"]}</h2>{"".join(f"<p>{x}</p>" for x in t["ot"])}<p>{t["os"].format(**{**OB,"n":nf})}</p>{cards_open(t)}</div></section>'
+    def rules(L):return f'<section class="top"><div class="w"><h1>{t["rh"]}</h1><p class="sp">{t["rp"]}</p><table class="rules">{"".join(f"<tr><th>{a}</th><td>{b}</td></tr>" for a,b in R[lang])}</table><div id="audit"><h2>{COPY[lang][11]}</h2><a href="/data/paired.json">Δ Elo · JSON</a> · <a href="/data/audit.json">SHA-256 · JSON</a>{archive(lang,t,prior)}</div></div></section><section id="openings"><div class="w"><h2>{t["oh"]}</h2>{"".join(f"<p>{x}</p>" for x in t["ot"])}<p>{t["os"].format(**{**OB,"n":nf})}</p>{cards_open(t)}</div></section>'
     page(lang,"rules/",f'{t["rh"]} | {NAME}',R[lang][0][1]+" "+R[lang][1][1],rules,True,[crumbs(lang,(t["rh"],"rules/"))])
     for r in rows:
         i=r["id"];_,ver,au,li,src,rev,gc=ENG[i];mine=[g for g in games if i in(g["black"],g["white"])]
@@ -206,7 +218,7 @@ WHY=lambda g:{"five":"five in a row","overline_win":"six or more in a row, which
 for k,g in enumerate(games):
     n=ln(g);b,w=NM[g["black"]],NM[g["white"]];out=res(g,t)
     def gp(L):
-        tm={c:[x for j,x in enumerate(g["ms"]) if (g["opening"]+j)%2==c] for c in(0,1)};a=lambda c:f'{sum(tm[c])/len(tm[c])/1000:.2f}' if tm[c] else ""
+        tm={c:[x for j,x in enumerate(played(g,"ms")) if (g["opening"]+j)%2==c] for c in(0,1)};a=lambda c:f'{sum(tm[c])/len(tm[c])/1000:.2f}' if tm[c] else ""
         I=lambda k,v=None,x=None,tag="span":f'<{tag} data-i="{k}"{"" if v is None else f" data-v={chr(34)}{v}{chr(34)}"}{"" if x is None else f" data-x={chr(34)}={x}{chr(34)}"}>{t[k].format(n=v,x=x)}</{tag}>'
         mv="".join(f'<li><a class="{"k" if i%2 else "w"}" href="#{i}"><i>{i}</i>{lab(m)}</a></li>' for i,m in enumerate(g["moves"],1))
         B=lambda c,k,d,x="":f'<button type="button" class="{c}" data-a="{k}" aria-label="{t[k]}" title="{t[k]}"{x}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{d}"/></svg></button>'
@@ -227,7 +239,7 @@ def sgf(g):
 for g in games:write(f'data/sgf/{g["no"]:04d}.sgf',sgf(g))
 write("data/games.sgf","".join(map(sgf,games)))
 write("data/LICENSE.txt",f"The game records and ratings in this folder are licensed under CC BY 4.0: {LICENSE}\nCredit: {NAME}, {BASE}\n")
-write("data/games.json",json.dumps(dict(season=0,license=LICENSE,credit=f"{NAME}, {BASE}",rule="renju 15x15, draw at 200 moves",index="y*15+x, y counted from the top",ms="time for each engine move after the opening",eval="engine's own view, -100 to 100 for Black, null if not reported",engines={i:dict(name=v[0],version=v[1],source=v[4],revision=v[5]) for i,v in ENG.items()},ratings=rows,games=games),separators=(",",":")))
+write("data/games.json",json.dumps(dict(season=0,license=LICENSE,credit=f"{NAME}, {BASE}",rule="renju 15x15, draw at 200 moves",index="y*15+x, y counted from the top",ms="milliseconds per attempt after the opening, including a final failed attempt for illegal/timeout/crash",eval="engine's own view, -100 to 100 for Black, null if not reported, aligned to ms",engines={i:dict(name=v[0],version=v[1],source=v[4],revision=v[5]) for i,v in ENG.items()},ratings=rows,games=games),separators=(",",":")))
 with open(OUT+"/data/games.csv","w",newline="") as fh:
     c=csv.writer(fh);c.writerow("game opening black white winner reason moves date".split())
     for g in games:c.writerow([g["no"],g["opening_no"],g["black"],g["white"],["draw","black","white"][g["winner"]],g["reason"]," ".join(map(lab,g["moves"])),g["date"]])
@@ -262,10 +274,16 @@ Licence for the data: [CC BY 4.0]({LICENSE}). Credit "{NAME}" with a link to {BA
 """+"".join(f"- [{n}]({BASE}{pre(c)})\n" for c,n in CODES))
 write("robots.txt",f"User-agent: *\nAllow: /\n\nSitemap: {BASE}sitemap.xml\n");write(".nojekyll","")
 write("icon.svg",'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path fill="#e2b263" d="M0 0h32v32H0z"/><path stroke="#1b1409" d="M0 16h32M16 0v32"/><circle cx="16" cy="16" r="10" fill="#121413"/></svg>')
+write("data/audit.json",json.dumps(dict(season=0,games=N,openings=len(ops),attempts=sum(len(g["ms"]) for g in games),
+    reasons={x:sum(g["reason"]==x for g in games) for x in sorted({g["reason"] for g in games})},
+    historical_limits="No original binary or referee hashes, memory measurements or illegal move coordinates",
+    sha256={k:hashlib.sha256(open(HERE+"/"+k,"rb").read().replace(b"\r\n",b"\n")).hexdigest() for k in ("arena/openings.json","data/games.json","data/prior-ratings.json","checks.py")},
+    hashing="source/ paths, LF line endings",paired="A minus B, low, high, wins, draws, losses. Opening bootstrap n=1000, seed=20261226, indices 24/974 for higher rating minus lower, reverse by sign"),indent=2))
 write("404.html",f'<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Page not found | {NAME}</title><body style="font:18px/1.6 system-ui;margin:12vh 8vw"><h1>This page does not exist</h1><p><a href="/">Go to the ranking</a></p></body></html>')
 os.makedirs(OUT+"/font",exist_ok=True);shutil.copy(f"{SRC}/FONT-LICENSE.txt",OUT+"/font/OFL.txt")   # not at the top level: GitHub would take it for the licence of the whole site
 write("ui.json",json.dumps({l:{k:T[l][k] for k in ns["UI_KEYS"]} for l in ALL if l!="en"},ensure_ascii=False,separators=(",",":")))
-for x in("style.css","board.js","live.js","sg.woff2","og.png"):
+for x in("style.css","board.js","live.js","compare.js","sg.woff2","og.png"):
     if os.path.exists(f"{SRC}/{x}"):shutil.copy(f"{SRC}/{x}",OUT)
-if "--og" in sys.argv:write("og-source.html",f'<!DOCTYPE html><meta charset="utf-8"><link rel="stylesheet" href="/style.css"><style>body{{width:1200px;height:630px;display:grid;grid-template-columns:570px 630px;color-scheme:light;overflow:hidden}}h1{{font-size:60px;margin:0 40px 34px 50px}}main{{align-self:center}}.l5{{margin:0 40px 0 50px}}.l5 a{{font-size:26px;padding:13px 0}}.l5 strong{{font-size:32px}}.l5 .ver{{font-size:18px}}.og{{background:var(--kaya)}}</style>{DEFS}<main><h1>Gomoku engine ranking</h1><ol class="l5">{"".join(f"<li><a><i class='rs{' t' if k<4 else ''}'>{k}</i><span>{NV(r['id'])}</span><strong>{r['elo']}</strong></a></li>" for k,r in enumerate(rows[:5],1))}</ol></main><div class="og">{board(lead)}</div>')
+og_list="".join(f"<li><a><i class='rs{' t' if k<4 else ''}'>{k}</i><span>{NV(r['id'])}</span><strong>{r['elo']}</strong></a></li>" for k,r in enumerate(rows[:5],1))
+if "--og" in sys.argv:write("og-source.html",f'<!DOCTYPE html><meta charset="utf-8"><link rel="stylesheet" href="/style.css"><style>body{{width:1200px;height:630px;display:grid;grid-template-columns:570px 630px;color-scheme:light;overflow:hidden}}h1{{font-size:60px;margin:0 40px 34px 50px}}main{{align-self:center}}.l5{{margin:0 40px 0 50px}}.l5 a{{font-size:26px;padding:13px 0}}.l5 strong{{font-size:32px}}.l5 .ver{{font-size:18px}}.og{{background:var(--kaya)}}</style>{DEFS}<main><h1>Gomoku engine ranking</h1><ol class="l5">{og_list}</ol></main><div class="og">{board(lead)}</div>')
 print(N,"games",len(OPS),"openings",len(urls),"pages");[print(r) for r in rows];print("broadcast",len(cast),"games",round(sum(LIVE["d"])/3600,1),"h")

@@ -1,0 +1,4 @@
+__pycache__/
+source/arena/games.jsonl
+source/arena/errors.log
+source/arena/run-*.json

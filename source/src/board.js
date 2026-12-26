@@ -5,8 +5,8 @@ const keep=(k,v)=>{try{return v===undefined?localStorage.getItem(k):localStorage
 // The estimate panel: split bar, verdict and cursor for one move. e is Black's share after each move, or null; win is 1 for Black, 2 for White.
 function estimate(w,e,total,n,T,win,clip){
   const v=n?e[n-1]:null,has=v!=null,q=s=>w.querySelector(s),x=T.black,y=T.white;
-  q('.pb').textContent=has?v+'%':'–';q('.pw').textContent=has?100-v+'%':'–';q('.wb i').style.width=(has?v:50)+'%';q('.wb').classList.toggle('off',!has);
-  q('.vd').textContent=n===total&&win?fill(T.won,'',win===1?x:y):!has?T.fo:v>=45&&v<=55?T.even:fill(v>=85||v<=15?T.wng:T.ahd,'',v>50?x:y);
+  q('.pb').textContent=has?v:'–';q('.pw').textContent=has?100-v:'–';q('.wb i').style.width=(has?v:50)+'%';q('.wb').classList.toggle('off',!has);
+  q('.vd').textContent=n===total&&win?fill(T.won,'',win===1?x:y):!has?T.fo:v>=45&&v<=55?T.even:fill(T.ahd,'',v>50?x:y);
   const at=n/total*100+'%';q('.cu').style.left=at;q('.cu').style.setProperty('--y',100-(has?v:50)+'%');q('.veil').style.left=at;
   if(clip){const p=[];for(let k=1;k<=n;k++)if(e[k-1]!=null)p.push([k/total*100,100-e[k-1]]);q('.ar').setAttribute('d',p.length?`M${p[0][0]} 100L${p.map(a=>a.join(' ')).join('L')}L${p.at(-1)[0]} 100Z`:'')}
 }
@@ -49,7 +49,7 @@ for(const v of $$('.v[data-total]')){
     if(d){ev.preventDefault();go(n+d)}else if(ev.key===' '&&!/^(BUTTON|A)$/.test(ev.target.tagName)){ev.preventDefault();toggle()}});
   // Move numbers in the list, the graph note and the address (…/#44) all lead to that move.
   document.addEventListener('click',ev=>{const a=ev.target.closest('a[href^="#"]');if(a&&/^#\d+$/.test(a.hash)){ev.preventDefault();go(+a.hash.slice(1));history.replaceState(null,'',a.hash)}});
-  const gw=q('.gw'),tip=q('.tip');if(gw&&tip){gw.onpointermove=ev=>{const b=gw.getBoundingClientRect(),k=Math.max(1,Math.min(T,Math.round((ev.clientX-b.left)/b.width*T))),x=e[k-1];tip.hidden=x==null;if(x!=null){tip.textContent=k+': '+W.black+' '+x+'%';tip.style.left=Math.max(12,Math.min(88,k/T*100))+'%'}};gw.onpointerleave=()=>tip.hidden=true}
+  const gw=q('.gw'),tip=q('.tip');if(gw&&tip){gw.onpointermove=ev=>{const b=gw.getBoundingClientRect(),k=Math.max(1,Math.min(T,Math.round((ev.clientX-b.left)/b.width*T))),x=e[k-1];tip.hidden=x==null;if(x!=null){tip.textContent=k+': '+W.black+' '+x;tip.style.left=Math.max(12,Math.min(88,k/T*100))+'%'}};gw.onpointerleave=()=>tip.hidden=true}
   q('.vc').hidden=false;q('.kb').hidden=false;const h=+location.hash.slice(1);show(h>0?h:T);
 }
 
