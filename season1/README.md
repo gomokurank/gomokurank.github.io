@@ -24,3 +24,13 @@ The original registration commit is the reference. The seed and openings are wit
 운영자가 개발한 komi-omok에도 동일한 규정을 적용합니다. 개막 접근자는 참가 버전을 선택하거나 조정할 수 없습니다. 이해관계자는 해당 이의 판정에서 빠집니다. 운영자 엔진을 제외한 보조 순위도 계산합니다. 개막 유출이나 중대한 규정 오류가 발생하면 기존 기록을 보존하고 새 버전으로 재등록합니다.
 
 정식 접수 기간은 공지 후 최소 14일입니다. 참가 명단과 실행 환경을 고정하고 외부 검토자 2명의 사전 확인 및 비용 승인을 받아야 대국을 시작합니다. 개막을 포함한 결과와 증빙 공개 후 14일간 이의신청을 받고 독립 재계산과 검토를 거쳐 확정합니다. 이번 등록은 대국 시작이나 외부 검증 완료를 뜻하지 않습니다.
+
+## Execution plan · 실행 환경
+
+The organizer plans to run Season 1 in Claude's cloud environment. The GCP estimate in `source/budget.py` is a comparison scenario only. No cloud capacity, runtime or cost is assumed. This note leaves the registered protocol and commitment at `d7b4e500` unchanged.
+
+- Confirm the actual Linux x86-64 worker supports dedicated physical cores, process-tree memory limits, inactive-engine suspension and persistent checkpoints. Test with unrelated fixtures only. Document the measured throughput, session limits and cost before approval.
+- Use a Season 1 runner after review. The current Season 0 arena has a different clock and cannot score this tournament. Do not silently relax the protocol if the worker lacks isolation.
+- Keep the opening file outside the checkout. The custodian verifies it with `python -B source/season1.py verify PRIVATE_DIRECTORY` in a trusted environment. Provide only the verified openings to the isolated match controller after registration and approval. Keep the seed offline until reveal. Never expose the full file to an entrant or commit it before reveal.
+
+시즌 1은 Claude 클라우드에서 진행할 예정입니다. GCP 견적은 비교용입니다. 실행 환경 검증과 예산 승인, 외부 검토를 마친 뒤에만 공식 대국을 시작합니다. 봉인 원본과 시드는 공개 저장소에 포함되지 않습니다.
