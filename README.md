@@ -1,0 +1,1 @@
+# gomokurank.github.io
