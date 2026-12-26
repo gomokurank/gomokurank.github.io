@@ -97,7 +97,7 @@ for lang in ALL:
       {"@context":"https://schema.org","@type":"ItemList","name":"Gomoku engine ranking, season 0","itemListElement":[{"@type":"ListItem","position":k,"name":r["name"],"url":f'{BASE}engines/{r["id"]}/'} for k,r in enumerate(rows,1)]}]
     def home(L):
         c=t["cols"]
-        tr="".join(f'<tr{" class=me" if r["id"] in("komi","komi2") else ""}><td class="rk">{k}</td><td class="nm"><a href="{L("engines/"+r["id"]+"/")}">{NV(r["id"])}</a></td><td class="n big">{r["elo"]}</td><td class="bw"><div class="ci" title="{r["lo"]}–{r["hi"]}"><i style="left:{pos(r["lo"]):.1f}%;width:{pos(r["hi"])-pos(r["lo"]):.1f}%"></i><u style="left:{pos(r["elo"]):.1f}%"></u></div></td><td class="n rg">{r["lo"]}–{r["hi"]}</td><td class="n">{r["score"]*100:.0f}%</td></tr>' for k,r in enumerate(rows,1))
+        tr="".join(f'<tr{" class=me" if r["id"]=="komi2" else ""}><td class="rk">{k}</td><td class="nm"><a href="{L("engines/"+r["id"]+"/")}">{NV(r["id"])}</a></td><td class="n big">{r["elo"]}</td><td class="bw"><div class="ci" title="{r["lo"]}–{r["hi"]}"><i style="left:{pos(r["lo"]):.1f}%;width:{pos(r["hi"])-pos(r["lo"]):.1f}%"></i><u style="left:{pos(r["elo"]):.1f}%"></u></div></td><td class="n rg">{r["lo"]}–{r["hi"]}</td><td class="n">{r["score"]*100:.0f}%</td></tr>' for k,r in enumerate(rows,1))
         cards="".join(f'<a class="{"wide" if q==0 else ""}" href="/{slug(g)}">{board(g,False)}<span><b>{t[k]}</b><br>{res(g,t)+"<br>" if g["winner"] else ""}<span class="sm mut">{NM[g["black"]]} – {NM[g["white"]]}, {t["mv"].format(n=ln(g))}</span></span></a>' for q,(k,g) in enumerate(pick))
         def cx(a,b):
             if a==b:return "<td class=x></td>"

@@ -7,6 +7,7 @@ from renju.game import Game
 P=dict(id="x",board_size=15,move_limit_draw=200,move_count_origin="include_opening",forbidden_move_result="loss",move_limit_tiebreak="win_first")
 ENG=["rapfi","rustgomoku","tengen","slowrenju","xl","pela","komi"]
 NEW=["komi2","pentazen","mintaka","carbon","monas"]   # joined after the first seven had finished; numbered after them so that game addresses never change
+GONE={"komi"}   # withdrawn engines: their games are left out, and the other games keep their numbers
 def both(ps):return [p for a,b in ps for p in((a,b),(b,a))]
 PAIRS=both(itertools.combinations(ENG,2));LATE=both(p for p in itertools.combinations(ENG+NEW,2) if not set(p)<=set(ENG))
 def ev(name,m):
@@ -44,8 +45,9 @@ ops=json.load(open(sys.argv[2]))
 start=0
 for group in(PAIRS,LATE):
     for o,(fam,_) in enumerate(ops):
-        if not all((fam,a,b) in raw for a,b in group):continue
+        if not all((fam,a,b) in raw for a,b in group if not {a,b}&GONE):continue
         for p,(a,b) in enumerate(group):
+            if {a,b}&GONE:continue
             g=raw[fam,a,b];n=g["opening"]
             out.append(dict(no=start+o*len(group)+p+1,opening_no=o+1,black=a,white=b,opening=n,moves=g["moves"],ms=[i[0] for i in g["info"]],
               eval=[(None if v is None else v if (n+j)%2==0 else -v) for j,i in enumerate(g["info"]) for v in[ev(a if (n+j)%2==0 else b,i[1])]],

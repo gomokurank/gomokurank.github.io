@@ -9,7 +9,7 @@ The pages at the top level are generated. Edit the files in `source/` and rebuil
 
 - `source/src/text.py`: all page text in six languages, the engine list and the rules.
 - `source/build.py`: ratings, pages, broadcast schedule, data files and sitemap. `BASE` at the top is the site address.
-- `source/arena/`: the match manager (Gomocup protocol), the openings, and the small fronts used to run komi-omok 1.0.0, XL and Carbon on Linux.
+- `source/arena/`: the match manager (Gomocup protocol), the openings, and the small fronts used to run XL and Carbon on Linux.
 - Carbon stores 32-bit hashes in `ULONG`, which is 64 bits wide on Linux, so its build sets `ULONG` to `unsigned int`. PentaZen, Mintaka and Monas build for Linux unchanged.
 - komi-omok 2.0-dev is in development and its code is not public.
 - Pela and SlowRenju were built with the Linux wrappers in [Tengen](https://github.com/SXKA/tengen/tree/master/engines).
