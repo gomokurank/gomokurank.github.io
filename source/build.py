@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Builds the whole static site from data/games.json. Usage: build.py OUT_DIR
 Change BASE if the site moves to another address."""
-import csv,html,json,math,os,random,re,shutil,sys
+import csv,hashlib,html,json,math,os,random,re,shutil,sys
 BASE="https://gomokurank.github.io/";REPO="https://github.com/gomokurank/gomokurank.github.io"
 KOMI="https://nasser-lim.github.io/komi-omok/";NAME="Gomoku Rank";LOGO='<svg viewBox="0 0 34 34" width="34" height="34" aria-hidden="true"><path fill="#e2b263" d="M0 0h34v34H0z"/><path stroke="#1b1409" d="M0 17h34M17 0v34" /><circle cx="17" cy="17" r="11" fill="#121413"/><circle cx="13" cy="12.500" r="3" fill="#6b706c"/></svg>';GOMOCUP="https://gomocup.org/static/tournaments/2026/results/renju/_result.txt"
 HERE=os.path.dirname(os.path.abspath(__file__));SRC=HERE+"/src";OUT=sys.argv[1]
+VER=lambda f:f"/{f}?v="+hashlib.sha256(open(f"{SRC}/{f}","rb").read()).hexdigest()[:8]   # a new address when the file changes, so browsers never mix old styles with new pages
 ns={};exec(open(SRC+"/text.py",encoding="utf-8").read(),ns);CODES,T,R,ENG=ns["CODES"],ns["T"],ns["R"],ns["ENGINES"]
 e=html.escape;ALL=[c for c,_ in CODES];IDS=list(ENG);NM={i:f"{ENG[i][0]} {ENG[i][1]}" for i in IDS}   # an engine is always shown with its version
 NV=lambda i:f'{ENG[i][0]} <small class="ver">{ENG[i][1]}</small>'
@@ -113,7 +114,7 @@ def page(lang,path,title,desc,body,multi=True,ld=(),js=("board.js",),defs=True):
 <title>{e(title)}</title><meta name="description" content="{e(desc)}">
 <link rel="canonical" href="{BASE}{full}">{alt}<meta name="robots" content="max-image-preview:large">
 <meta property="og:type" content="website"><meta property="og:site_name" content="{NAME}"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{BASE}{full}"><meta property="og:image" content="{BASE}og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="{NAME}: {e(T[lang]["h1"])}"><meta property="og:locale" content="{t["loc"]}"><meta name="twitter:card" content="summary_large_image">
-<link rel="alternate" type="application/json" title="{NAME} data" href="/data/games.json"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css">{"".join(f'<script src="/{j}" defer></script>' for j in js)}
+<link rel="alternate" type="application/json" title="{NAME} data" href="/data/games.json"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="{VER("style.css")}">{"".join(f'<script src="{VER(j)}" defer></script>' for j in js)}
 {"".join('<script type="application/ld+json">'+json.dumps(x,ensure_ascii=False).replace("<","\\u003c")+"</script>" for x in ld)}</head><body>{DEFS if defs else ""}
 <header><div class="w"><b><a href="{L("")}">{LOGO}{NAME}</a></b><nav>{"".join(f'<a href="{L(p)}"{" aria-current=page" if p==path else ""}>{n}</a>' for p,n in zip(("","games/","rules/"),t["nav"]))}</nav><nav class="lang" aria-label="Language">{lang_nav}</nav></div></header>
 <main>{body(L)}</main>
@@ -161,13 +162,13 @@ for lang in ALL:
         c=t["cols"]
         own=f' <a class="own" href="#coi">{t["own"]}</a>'
         tr="".join(f'<tr><td class="rk"><i class="rs{" t" if k<4 else ""}">{k}</i></td><td class="nm"><a href="{L("engines/"+r["id"]+"/")}">{NV(r["id"])}</a><small class="au">{e(ENG[r["id"]][2])}{own if r["id"]=="komi2" else ""}</small></td><td class="n big">{r["elo"]}<small class="rg">{r["lo"]}–{r["hi"]}</small></td><td class="bw">{scale(r)}</td><td class="wd">{split(r["w"],r["d"],r["l"],t)}</td><td class="n sc">{r["score"]*100:{".1f" if r["score"]<.01 else ".0f"}}%</td></tr>' for k,r in enumerate(rows,1))
-        pod="".join(f'<li class="p{k}"><a href="{L("engines/"+r["id"]+"/")}"><span class="ps">{k}</span><b>{ENG[r["id"]][0]}</b><small>{ENG[r["id"]][1]}</small><strong>{r["elo"]}</strong></a></li>' for k,r in enumerate(rows[:3],1))
+        lead5="".join(f'<li><a href="{L("engines/"+r["id"]+"/")}"><i class="rs{" t" if k<4 else ""}">{k}</i><span>{NV(r["id"])}</span><strong>{r["elo"]}</strong></a></li>' for k,r in enumerate(rows[:5],1))
         cards="".join(f'<a class="{"wide" if q==0 else ""}" href="/{slug(g)}">{board(g,False)}<span><b>{t[k]}</b><br>{res(g,t)+"<br>" if g["winner"] else ""}<span class="sm mut">{NM[g["black"]]} – {NM[g["white"]]}, {t["mv"].format(n=ln(g))}</span></span></a>' for q,(k,g) in enumerate(pick))
         def cx(a,b):
             if a==b:return "<td class=x></td>"
             p=sum(pts(g,a) for g in cell[a,b]);q=p/len(cell[a,b]);return f'<td style="--q:{q*100:.0f}%"><a href="{L("games/")}#{a}+{b}" title="{NM[a]} – {NM[b]}: {num(p)} / {len(cell[a,b])}">{num(p)}</a></td>'
         order=[r["id"] for r in rows];cr="".join(f'<tr><th class="name">{NV(a)}</th>{"".join(cx(a,b) for b in order)}</tr>' for a in order)
-        return f'''<div class="hero"><div class="t"><h1>{t["h1"]}</h1><p>{fm(t["lead"])}</p><ol class="pod">{pod}</ol><p class="sm mut">{top}</p><p class="btns"><a class="btn" href="#ranking">{t["rkh"]}</a><a class="btn o" href="{L("games/")}">{fm(t["allg"])}</a></p></div>
+        return f'''<div class="hero"><div class="t"><h1>{t["h1"]}</h1><p>{fm(t["lead"])}</p><ol class="l5">{lead5}</ol><p class="sm mut">{top}</p><p class="btns"><a class="btn" href="#ranking">{t["rkh"]}</a><a class="btn o" href="{L("games/")}">{fm(t["allg"])}</a></p></div>
 <div class="stage live" id="live" data-live='{json.dumps(LIVE,separators=(",",":"))}' data-t='{e(json.dumps({k:t[k] for k in("won","draw","move","nxt","black","white","even","ahd","wng","fo")},ensure_ascii=False))}'><div class="v"><div class="lh"><h2>{t["bc"]}</h2><span class="mc">{t["move"].format(n=ln(lead))}</span></div>{who(lead,t)}{board(lead)}{wins(lead,t)}<div class="lf"><b class="rs">{res(lead,t)}</b><a class="op" href="/{slug(lead)}">{t["opn"]}</a></div><p class="sm nx"></p><p class="sm">{t["bcn"]}</p></div></div></div>
 <section id="ranking"><div class="w"><h2>{t["rkh"]}</h2><p>{fm(t["prov"])} <a href="#rating">{t["rtl"]}</a></p><table class="rank"><thead><tr><th></th><th>{c[0]}</th><th class="n">{c[1]}</th><th class="bw"><div class="ax" aria-label="{c[2]}">{AXH}</div></th><th class="wd">{t["wdl"]}</th><th class="n sc">{c[3]}</th></tr></thead><tbody>{tr}</tbody></table></div></section>
 <section class="pick"><div class="w"><h2>{t["pick"]}</h2><div class="gl">{cards}</div><p class="btns"><a class="btn o" href="{KOMI}">{t["playk"]}</a></p></div></section>
@@ -267,5 +268,5 @@ os.makedirs(OUT+"/font",exist_ok=True);shutil.copy(f"{SRC}/FONT-LICENSE.txt",OUT
 write("ui.json",json.dumps({l:{k:T[l][k] for k in ns["UI_KEYS"]} for l in ALL if l!="en"},ensure_ascii=False,separators=(",",":")))
 for x in("style.css","board.js","live.js","sg.woff2","og.png"):
     if os.path.exists(f"{SRC}/{x}"):shutil.copy(f"{SRC}/{x}",OUT)
-if "--og" in sys.argv:write("og-source.html",f'<!DOCTYPE html><meta charset="utf-8"><link rel="stylesheet" href="/style.css"><style>body{{width:1200px;height:630px;display:grid;grid-template-columns:570px 630px;color-scheme:light;overflow:hidden}}h1{{font-size:60px;margin:0 40px 34px 50px}}main{{align-self:end;padding-bottom:0}}.pod{{margin:0 30px 0 50px;height:360px}}.og{{background:var(--kaya)}}</style>{DEFS}<main><h1>Gomoku engine ranking</h1><ol class="pod">{"".join(f"<li class=p{k}><a><span class=ps>{k}</span><b>{ENG[r['id']][0]}</b><small>{ENG[r['id']][1]}</small><strong>{r['elo']}</strong></a></li>" for k,r in enumerate(rows[:3],1))}</ol></main><div class="og">{board(lead)}</div>')
+if "--og" in sys.argv:write("og-source.html",f'<!DOCTYPE html><meta charset="utf-8"><link rel="stylesheet" href="/style.css"><style>body{{width:1200px;height:630px;display:grid;grid-template-columns:570px 630px;color-scheme:light;overflow:hidden}}h1{{font-size:60px;margin:0 40px 34px 50px}}main{{align-self:center}}.l5{{margin:0 40px 0 50px}}.l5 a{{font-size:26px;padding:13px 0}}.l5 strong{{font-size:32px}}.l5 .ver{{font-size:18px}}.og{{background:var(--kaya)}}</style>{DEFS}<main><h1>Gomoku engine ranking</h1><ol class="l5">{"".join(f"<li><a><i class='rs{' t' if k<4 else ''}'>{k}</i><span>{NV(r['id'])}</span><strong>{r['elo']}</strong></a></li>" for k,r in enumerate(rows[:5],1))}</ol></main><div class="og">{board(lead)}</div>')
 print(N,"games",len(OPS),"openings",len(urls),"pages");[print(r) for r in rows];print("broadcast",len(cast),"games",round(sum(LIVE["d"])/3600,1),"h")
