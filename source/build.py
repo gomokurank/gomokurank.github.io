@@ -6,9 +6,10 @@ BASE="https://gomokurank.github.io/";REPO="https://github.com/gomokurank/gomokur
 KOMI="https://nasser-lim.github.io/komi-omok/";NAME="Gomoku Rank";GOMOCUP="https://gomocup.org/static/tournaments/2026/results/renju/_result.txt"
 HERE=os.path.dirname(os.path.abspath(__file__));SRC=HERE+"/src";OUT=sys.argv[1]
 ns={};exec(open(SRC+"/text.py",encoding="utf-8").read(),ns);CODES,T,R,ENG=ns["CODES"],ns["T"],ns["R"],ns["ENGINES"]
-e=html.escape;ALL=[c for c,_ in CODES];IDS=list(ENG);NM={i:ENG[i][0] for i in IDS}
+e=html.escape;ALL=[c for c,_ in CODES];IDS=list(ENG);NM={i:f"{ENG[i][0]} {ENG[i][1]}" for i in IDS}   # an engine is always shown with its version
+NV=lambda i:f'{ENG[i][0]} <small class="ver">{ENG[i][1]}</small>'
 games=json.load(open(HERE+"/data/games.json"));N=len(games);OPS=sorted({g["opening_no"] for g in games});DATE=max(g["date"] for g in games)[:10]
-PER=N*2//len(IDS);lab=lambda i:"abcdefghijklmno"[i%15]+str(15-i//15)
+CNT=[sum(i in(g["black"],g["white"]) for g in games) for i in IDS];PER=str(CNT[0]) if len(set(CNT))==1 else f"{min(CNT)}–{max(CNT)}";lab=lambda i:"abcdefghijklmno"[i%15]+str(15-i//15)
 slug=lambda g:f'games/{g["no"]:04d}-{g["black"]}-vs-{g["white"]}/'
 pts=lambda g,i:.5 if g["winner"]==0 else float((g["black"] if g["winner"]==1 else g["white"])==i)
 
@@ -96,16 +97,16 @@ for lang in ALL:
       {"@context":"https://schema.org","@type":"ItemList","name":"Gomoku engine ranking, season 0","itemListElement":[{"@type":"ListItem","position":k,"name":r["name"],"url":f'{BASE}engines/{r["id"]}/'} for k,r in enumerate(rows,1)]}]
     def home(L):
         c=t["cols"]
-        tr="".join(f'<tr{" class=me" if r["id"]=="komi" else ""}><td class="rk">{k}</td><td class="nm"><a href="{L("engines/"+r["id"]+"/")}">{r["name"]}</a></td><td class="n big">{r["elo"]}</td><td class="bw"><div class="ci" title="{r["lo"]}–{r["hi"]}"><i style="left:{pos(r["lo"]):.1f}%;width:{pos(r["hi"])-pos(r["lo"]):.1f}%"></i><u style="left:{pos(r["elo"]):.1f}%"></u></div></td><td class="n rg">{r["lo"]}–{r["hi"]}</td><td class="n">{r["score"]*100:.0f}%</td></tr>' for k,r in enumerate(rows,1))
+        tr="".join(f'<tr{" class=me" if r["id"] in("komi","komi2") else ""}><td class="rk">{k}</td><td class="nm"><a href="{L("engines/"+r["id"]+"/")}">{NV(r["id"])}</a></td><td class="n big">{r["elo"]}</td><td class="bw"><div class="ci" title="{r["lo"]}–{r["hi"]}"><i style="left:{pos(r["lo"]):.1f}%;width:{pos(r["hi"])-pos(r["lo"]):.1f}%"></i><u style="left:{pos(r["elo"]):.1f}%"></u></div></td><td class="n rg">{r["lo"]}–{r["hi"]}</td><td class="n">{r["score"]*100:.0f}%</td></tr>' for k,r in enumerate(rows,1))
         cards="".join(f'<a class="{"wide" if q==0 else ""}" href="/{slug(g)}">{board(g,False)}<span><b>{t[k]}</b><br>{res(g,t)+"<br>" if g["winner"] else ""}<span class="sm mut">{NM[g["black"]]} – {NM[g["white"]]}, {t["mv"].format(n=ln(g))}</span></span></a>' for q,(k,g) in enumerate(pick))
         def cx(a,b):
             if a==b:return "<td class=x></td>"
             p=sum(pts(g,a) for g in cell[a,b]);q=p/len(cell[a,b]);return f'<td style="--q:{q*100:.0f}%" class="{"hi" if q>.55 else ""}">{num(p)}</td>'
-        order=[r["id"] for r in rows];cr="".join(f'<tr><th class="name">{NM[a]}</th>{"".join(cx(a,b) for b in order)}</tr>' for a in order)
+        order=[r["id"] for r in rows];cr="".join(f'<tr><th class="name">{NV(a)}</th>{"".join(cx(a,b) for b in order)}</tr>' for a in order)
         return f'''<div class="hero"><div class="t"><h1>{t["h1"]}</h1><p>{fm(t["lead"])}</p><table class="rank"><thead><tr><th></th><th>{c[0]}</th><th class="n">{c[1]}</th><th class="bw"></th><th class="n">{c[2]}</th><th class="n">{c[3]}</th></tr></thead><tbody>{tr}</tbody></table><p class="sm mut">{fm(t["prov"])}</p></div>
 <div class="stage live" id="live" data-live='{json.dumps(LIVE,separators=(",",":"))}' data-t='{e(json.dumps({k:t[k] for k in("won","draw","move","nxt")},ensure_ascii=False))}'><div class="v"><div class="lh"><h2>{t["bc"]}</h2><span class="mc">{t["move"].format(n=ln(lead))}</span></div>{who(lead,t)}{board(lead)}<div class="ew">{graph(lead)}</div><div class="lf"><b class="rs">{res(lead,t)}</b><a class="op" href="/{slug(lead)}">{t["opn"]}</a></div><p class="sm nx"></p><p class="sm">{t["bcn"]}</p></div></div></div>
 <section class="pick"><div class="w"><h2>{t["pick"]}</h2><div class="gl">{cards}</div><p class="btns"><a class="btn" href="{L("games/")}">{fm(t["allg"])}</a><a class="btn o" href="{KOMI}">{t["playk"]}</a></p></div></section>
-<section><div class="w two"><div><h2>{t["cross"]}</h2><p>{t["crossp"]}</p></div><div class="scroll"><table class="cross"><thead><tr><th class="name"></th>{"".join(f"<th>{NM[b]}</th>" for b in order)}</tr></thead><tbody>{cr}</tbody></table></div></div></section>
+<section><div class="w"><h2>{t["cross"]}</h2><p>{t["crossp"]}</p><div class="scroll"><table class="cross"><thead><tr><th class="name"></th>{"".join(f"<th>{NV(b)}</th>" for b in order)}</tr></thead><tbody>{cr}</tbody></table></div></div></section>
 <section class="dark"><div class="w"><h2>{t["how"]}</h2><dl class="facts">{"".join(f"<div><dt>{fm(a)}</dt><dd>{b}</dd></div>" for a,b in t["facts"])}</dl></div></section>
 <section><div class="w two"><h2>{t["coi"]}</h2><p class="lg">{t["coip"]}</p></div></section>
 <section><div class="w"><h2>{t["faqh"]}</h2><div class="qa">{"".join(f"<div><h3>{a}</h3><p>{b}</p></div>" for a,b in t["faq"])}</div><p class="btns"><a class="btn" href="{REPO}/issues/new">{t["enter"]}</a></p></div></section>'''
@@ -123,9 +124,9 @@ for lang in ALL:
         i=r["id"];_,ver,au,li,src,rev,gc=ENG[i];mine=[g for g in games if i in(g["black"],g["white"])]
         def wdl(gs):w=sum(pts(g,i)==1 for g in gs);d=sum(g["winner"]==0 for g in gs);return f"{w}–{d}–{len(gs)-w-d}"
         def eng(L):
-            v=t["ev"];info=[(v[0],ver+(f" ({rev})" if rev not in ver else "")),(v[1],e(au)),(v[2],li),(v[3],f'<a href="{src}">{src.split("//")[1]}</a>'),(v[4],f'<a href="{GOMOCUP}">{gc}</a>' if gc else ""),(v[5],wdl([g for g in mine if g["black"]==i])),(v[6],wdl([g for g in mine if g["white"]==i]))]
+            v=t["ev"];info=[(v[0],ver+(f" ({rev})" if rev not in ver else "")),(v[1],e(au)),(v[2],li),(v[3],f'<a href="{src}">{src.split("//")[1]}</a>' if src else t["np"]),(v[4],f'<a href="{GOMOCUP}">{gc}</a>' if gc else ""),(v[5],wdl([g for g in mine if g["black"]==i])),(v[6],wdl([g for g in mine if g["white"]==i]))]
             vs="".join(f'<tr><td class="nm"><a href="{L("engines/"+o+"/")}">{NM[o]}</a></td><td class="bw2"><div class="sb"><i style="width:{sum(pts(g,i) for g in cell[i,o])/len(cell[i,o])*100:.0f}%"></i></div></td><td class="n">{wdl(cell[i,o])}</td></tr>' for o in [q["id"] for q in rows] if o!=i)
-            return f'''<section class="top"><div class="w two"><div><h1>{r["name"]}</h1><p class="huge">{r["elo"]}</p><p>{t["cols"][2]}: {r["lo"]}–{r["hi"]}<br>#{RANK[i]} / {K}</p><table class="rules sm2">{"".join(f"<tr><th>{a}</th><td>{b}</td></tr>" for a,b in info if b)}</table></div><div><h2>{t["vs"]}</h2><table>{vs}</table></div></div></section><section><div class="w"><h2>{t["eg2"].format(x=r["name"])}</h2>{gtable(mine)}</div></section>'''
+            return f'''<section class="top"><div class="w two"><div><h1>{NV(i)}</h1><p class="huge">{r["elo"]}</p><p>{t["cols"][2]}: {r["lo"]}–{r["hi"]}<br>#{RANK[i]} / {K}</p><table class="rules sm2">{"".join(f"<tr><th>{a}</th><td>{b}</td></tr>" for a,b in info if b)}</table></div><div><h2>{t["vs"]}</h2><table>{vs}</table></div></div></section><section><div class="w"><h2>{t["eg2"].format(x=r["name"])}</h2>{gtable(mine)}</div></section>'''
         page(lang,f"engines/{i}/",f'{r["name"]}: {r["elo"]} | {t["h1"]}',t["ed"].format(x=r["name"],r=r["elo"],k=RANK[i],e=K),eng)
 
 t=T["en"]

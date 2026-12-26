@@ -1,1 +1,1 @@
-(;GM[4]FF[4]SZ[15]RU[Renju]EV[Gomoku Rank season 0]RO[603]DT[2026-12-26]PB[rust-gomoku]PW[SlowRenju]RE[B+];B[ih];W[hg];B[hf];W[jg];B[kg];W[jh];B[je];W[ie];B[id];W[kf];B[gd];W[fg];B[hd];W[fd];B[hc];W[gg];B[ig];W[he];B[jc];W[eg];B[dg];W[jd];B[gc];W[ic];B[gb];W[fa];B[ge];W[ga];B[gf])
+(;GM[4]FF[4]SZ[15]RU[Renju]EV[Gomoku Rank season 0]RO[603]DT[2026-12-26]PB[rust-gomoku 0.1.26]PW[SlowRenju 5.1.3]RE[B+];B[ih];W[hg];B[hf];W[jg];B[kg];W[jh];B[je];W[ie];B[id];W[kf];B[gd];W[fg];B[hd];W[fd];B[hc];W[gg];B[ig];W[he];B[jc];W[eg];B[dg];W[jd];B[gc];W[ic];B[gb];W[fa];B[ge];W[ga];B[gf])

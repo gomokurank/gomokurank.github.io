@@ -5,7 +5,9 @@ import datetime,itertools,json,os,queue,subprocess,sys,threading,time
 sys.path.insert(0,os.environ["RENJU_REFEREE"])  # folder holding the renju referee package
 from renju.game import Game,IllegalMove
 B=os.environ["ENGINE_DIR"]+"/";H=os.path.dirname(os.path.abspath(__file__))+"/"
-ENG={"rapfi":([B+"rapfi/pbrain-rapfi"],B+"rapfi"),"rustgomoku":([B+"pbrain-rustgomoku","--nnue-dir",B+"rapfi","--threads","1"],"/tmp"),"tengen":([B+"pbrain-tengen"],"/tmp"),"slowrenju":([B+"pbrain-slowrenju"],"/tmp"),"xl":([B+"pbrain-xl"],"/tmp"),"pela":([B+"pbrain-pela"],"/tmp"),"komi":(["node",H+"komi-brain.js"],"/tmp")}
+ENG={"rapfi":([B+"rapfi/pbrain-rapfi"],B+"rapfi"),"rustgomoku":([B+"pbrain-rustgomoku","--nnue-dir",B+"rapfi","--threads","1"],"/tmp"),"tengen":([B+"pbrain-tengen"],"/tmp"),"slowrenju":([B+"pbrain-slowrenju"],"/tmp"),"xl":([B+"pbrain-xl"],"/tmp"),"pela":([B+"pbrain-pela"],"/tmp"),"komi":(["node",H+"komi-brain.js"],"/tmp"),
+ # added on 26 December 2026, after the first seven had finished
+ "komi2":(["python3",B+"komi2/komi2.py"],"/tmp"),"pentazen":([B+"pbrain-pentazen"],"/tmp"),"mintaka":([B+"pbrain-mintaka"],"/tmp"),"carbon":([B+"pbrain-carbon"],"/tmp"),"monas":([B+"pbrain-monas"],"/tmp")}
 # Both engines of a game share one pinned core. They never think at the same time.
 TURN,LIMIT=1000,2000   # engines are told 1 s a move; over 2 s on the wall clock loses
 P=dict(id="arena",board_size=15,move_limit_draw=200,move_count_origin="include_opening",forbidden_move_result="loss",move_limit_tiebreak="win_first")
