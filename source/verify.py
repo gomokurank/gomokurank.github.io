@@ -45,3 +45,12 @@ for path in (root/'live').glob("*.json"):
     for g in load(path): require(len(g["m"])==len(g["e"]),g["n"])
 print(f"PASS {len(games)} games, {sum(len(g['moves']) for g in games)} plies, {len(pages)} pages, {len(seen)} internal links, {len(pairs)} comparisons")
 
+
+# Check the public commitment and the frozen rules and generator.
+import hashlib
+commitment=load(root/'season1/commitment.json')
+require(commitment['count']==100 and commitment['sha256']=='ba3010970df18037e5ff427f92f9f158dfd3a109262ba555ee1c4ee4c43be412','season 1 lock')
+for file in ['season1/rules.md','season1/charter.md','source/season1.py']:
+    content=((src.parent if file.startswith("source/") else root)/file).read_bytes().replace(b'\r\n',b'\n')
+    require(hashlib.sha256(content).hexdigest()==commitment['inputs_lf_sha256'][file],file)
+require(not any((root/'season1'/f).exists() for f in ('seed.bin','openings.json')),'private files')

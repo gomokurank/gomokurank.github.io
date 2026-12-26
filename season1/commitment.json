@@ -1,0 +1,24 @@
+{
+  "season": 1,
+  "version": 1,
+  "count": 100,
+  "sha256": "ba3010970df18037e5ff427f92f9f158dfd3a109262ba555ee1c4ee4c43be412",
+  "seed_sha256": "e8eba79a96d07b065c9e8be22422af1c8247ec4613c71c6baac537345ae80ac5",
+  "plies": {
+    "6": 34,
+    "8": 32,
+    "10": 34
+  },
+  "families": 26,
+  "straight": 50,
+  "diagonal": 50,
+  "inputs_lf_sha256": {
+    "source/season1.py": "31d1706d249e750b650ad521f70bc8ef97e98f424358b341dadbc5c96ddc4f0f",
+    "source/freeze.py": "fc134267483959af5591f4e34d5737453bd01ebd8db593d17609eb41d31a8600",
+    "source/checks.py": "91d07675fd6bb2d0b529502541bc0afdf354bd68f603fe64a395a9974625674f",
+    "source/arena/openings.json": "d3f7abe6537c6148f07c307832743f1b7c6e56b2a2f16b02f7a0d4cf7e9e8790",
+    "source/data/games.json": "1fd442ee2c3e221aaab6196e7419abda4d09a57038c6f10b16fb6635579f3306",
+    "season1/rules.md": "fcd4c56966c3449efd364837ab5d1495155f7303264c2c025105493479c168eb",
+    "season1/charter.md": "44aa02006f1926f5bbe6972152081373e803efdff0471f799ac84d604318df51"
+  }
+}

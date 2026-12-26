@@ -196,7 +196,15 @@ for lang in ALL:
         return f'<table class="gt"><thead><tr><th>{c[0]}</th><th>{c[1]}</th><th>{c[2]}</th><th>{c[3]}</th><th class="n">{c[4]}</th></tr></thead><tbody>'+"".join(f'<tr data-e="{g["black"]} {g["white"]}"><td><a href="/{slug(g)}">{g["no"]}</a></td><td>{nm(g,1)}</td><td>{nm(g,2)}</td><td>{"½–½" if g["winner"]==0 else "1–0" if g["winner"]==1 else "0–1"}</td><td class="n">{ln(g)}</td></tr>' for g in gs)+"</tbody></table>"
     def arch(L):return f'<section class="top"><div class="w"><h1>{t["gh"]}</h1><p class="sp">{fm(t["lead"])}</p><div class="bar2"><label>{t["filt"]} <select id="ef"><option value="">{t["all"]}</option>{"".join(f"<option value={i}>{NM[i]}</option>" for i in IDS)}</select></label><label>{t["opp"]} <select id="eo"><option value="">{t["all"]}</option>{"".join(f"<option value={i}>{NM[i]}</option>" for i in IDS)}</select></label><output id="ec" data-t="{t["cnt"]}">{t["cnt"].format(n=nf)}</output><span>{t["dl"]}: <a download href="/data/games.sgf">SGF</a> <a download href="/data/games.csv">CSV</a> <a download href="/data/games.json">JSON</a> (<a rel="license" href="{LICENSE}">CC BY 4.0</a>)</span></div>{gtable(games)}</div></section>'
     page(lang,"games/",f'{t["gh"]} | {NAME}',fm(t["gd"]),arch,True,[crumbs(lang,(t["gh"],"games/"))]+([dataset] if lang=="en" else []))
-    def rules(L):return f'<section class="top"><div class="w"><h1>{t["rh"]}</h1><p class="sp">{t["rp"]}</p><table class="rules">{"".join(f"<tr><th>{a}</th><td>{b}</td></tr>" for a,b in R[lang])}</table><div id="audit"><h2>{COPY[lang][11]}</h2><a href="/data/paired.json">Δ Elo · JSON</a> · <a href="/data/audit.json">SHA-256 · JSON</a>{archive(lang,t,prior)}</div></div></section><section id="openings"><div class="w"><h2>{t["oh"]}</h2>{"".join(f"<p>{x}</p>" for x in t["ot"])}<p>{t["os"].format(**{**OB,"n":nf})}</p>{cards_open(t)}</div></section>'
+    season_label,notice= {
+        'en':('Season 1 rules & fairness charter','Season 0 results remain unchanged. Season 1 has 100 sealed openings. Play has not started.'),
+        'ko':('시즌 1 평가 규정과 공정성 헌장','시즌 0 결과는 그대로 유지됩니다. 시즌 1 개막 100개를 봉인했고 아직 대국을 시작하지 않았습니다.'),
+        'zh':('第 1 赛季规则与公平章程','第 0 赛季成绩不变。第 1 赛季已封存 100 个开局，尚未开赛。'),
+        'ja':('シーズン1の規定と公正憲章','シーズン0の結果は変わりません。シーズン1の開始局面100件を封印し、対局はまだ始まっていません。'),
+        'vi':('Quy tắc và cam kết công bằng mùa 1','Kết quả mùa 0 không đổi. Đã niêm phong 100 khai cuộc mùa 1. Chưa thi đấu.'),
+        'ru':('Регламент и хартия честной игры сезона 1','Итоги сезона 0 без изменений. Зафиксированы 100 дебютов сезона 1. Игры ещё не начались.')
+    }[lang]
+    def rules(L):return f'<section class="top"><div class="w"><h1>{t["rh"]}</h1><p class="sp">{notice}</p><p><a href="{REPO}/tree/main/season1">{season_label} ↗</a> · <a href="/season1/commitment.json">SHA-256</a></p><table class="rules">{"".join(f"<tr><th>{a}</th><td>{b}</td></tr>" for a,b in R[lang][:-2]+R[lang][-1:])}</table><div id="audit"><h2>{COPY[lang][11]}</h2><a href="/data/paired.json">Δ Elo · JSON</a> · <a href="/data/audit.json">SHA-256 · JSON</a>{archive(lang,t,prior)}</div></div></section><section id="openings"><div class="w"><h2>{t["oh"]}</h2>{"".join(f"<p>{x}</p>" for x in t["ot"])}<p>{t["os"].format(**{**OB,"n":nf})}</p>{cards_open(t)}</div></section>'
     page(lang,"rules/",f'{t["rh"]} | {NAME}',R[lang][0][1]+" "+R[lang][1][1],rules,True,[crumbs(lang,(t["rh"],"rules/"))])
     for r in rows:
         i=r["id"];_,ver,au,li,src,rev,gc=ENG[i];mine=[g for g in games if i in(g["black"],g["white"])]
@@ -287,3 +295,8 @@ for x in("style.css","board.js","live.js","compare.js","sg.woff2","og.png"):
 og_list="".join(f"<li><a><i class='rs{' t' if k<4 else ''}'>{k}</i><span>{NV(r['id'])}</span><strong>{r['elo']}</strong></a></li>" for k,r in enumerate(rows[:5],1))
 if "--og" in sys.argv:write("og-source.html",f'<!DOCTYPE html><meta charset="utf-8"><link rel="stylesheet" href="/style.css"><style>body{{width:1200px;height:630px;display:grid;grid-template-columns:570px 630px;color-scheme:light;overflow:hidden}}h1{{font-size:60px;margin:0 40px 34px 50px}}main{{align-self:center}}.l5{{margin:0 40px 0 50px}}.l5 a{{font-size:26px;padding:13px 0}}.l5 strong{{font-size:32px}}.l5 .ver{{font-size:18px}}.og{{background:var(--kaya)}}</style>{DEFS}<main><h1>Gomoku engine ranking</h1><ol class="l5">{og_list}</ol></main><div class="og">{board(lead)}</div>')
 print(N,"games",len(OPS),"openings",len(urls),"pages");[print(r) for r in rows];print("broadcast",len(cast),"games",round(sum(LIVE["d"])/3600,1),"h")
+import shutil
+for file in ('commitment.json','rules.md','charter.md','README.md'):
+    os.makedirs(OUT+'/season1',exist_ok=True)
+    if os.path.abspath(OUT+'/season1/'+file)!=os.path.abspath(HERE+'/../season1/'+file):
+        shutil.copy(HERE+'/../season1/'+file,OUT+'/season1/'+file)
