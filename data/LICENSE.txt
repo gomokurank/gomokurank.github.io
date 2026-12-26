@@ -1,0 +1,2 @@
+The game records and ratings in this folder are licensed under CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Credit: Gomoku Rank, https://gomokurank.github.io/

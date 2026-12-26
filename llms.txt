@@ -1,0 +1,44 @@
+# Gomoku Rank
+
+> A ranking of gomoku and renju engines, with every game published. rust-gomoku 0.1.26 leads with 2633 points as of 2026-12-26, ahead of Rapfi 0.45.02 (2605) and komi-omok 2.0-dev (2464).
+
+Season 0: 2,640 renju games between 11 engines on a 15x15 board, one second a move, one CPU core, 24 fixed openings with colours swapped. Ratings use the Elo scale (Bradley-Terry fit to all games) and average 2000. Only compare them within this list. The site's operator also wrote komi-omok.
+
+## Ranking on 2026-12-26
+
+| Rank | Engine | Rating | 95% range | Games | Won | Drawn | Lost |
+|---|---|---|---|---|---|---|---|
+| 1 | [rust-gomoku 0.1.26](https://gomokurank.github.io/engines/rustgomoku/) | 2633 | 2512-2822 | 480 | 407 | 26 | 47 |
+| 2 | [Rapfi 0.45.02](https://gomokurank.github.io/engines/rapfi/) | 2605 | 2484-2784 | 480 | 398 | 26 | 56 |
+| 3 | [komi-omok 2.0-dev](https://gomokurank.github.io/engines/komi2/) | 2464 | 2383-2605 | 480 | 352 | 19 | 109 |
+| 4 | [Mintaka 1.0.0](https://gomokurank.github.io/engines/mintaka/) | 2428 | 2345-2570 | 480 | 340 | 17 | 123 |
+| 5 | [Tengen 3310298](https://gomokurank.github.io/engines/tengen/) | 2408 | 2332-2542 | 480 | 335 | 12 | 133 |
+| 6 | [PentaZen 0.4.18](https://gomokurank.github.io/engines/pentazen/) | 2172 | 2139-2252 | 480 | 263 | 4 | 213 |
+| 7 | [SlowRenju 5.1.3](https://gomokurank.github.io/engines/slowrenju/) | 1729 | 1601-1823 | 480 | 154 | 3 | 323 |
+| 8 | [Carbon 2.3](https://gomokurank.github.io/engines/carbon/) | 1649 | 1473-1782 | 480 | 129 | 8 | 343 |
+| 9 | [Pela 7.9](https://gomokurank.github.io/engines/pela/) | 1555 | 1401-1669 | 480 | 101 | 11 | 368 |
+| 10 | [XL 2016](https://gomokurank.github.io/engines/xl/) | 1516 | 1342-1649 | 480 | 96 | 0 | 384 |
+| 11 | [Monas 1.0](https://gomokurank.github.io/engines/monas/) | 840 | 458-1012 | 480 | 2 | 0 | 478 |
+
+## Pages
+
+- [Ranking](https://gomokurank.github.io/): ratings, head-to-head scores, how ratings are calculated
+- [All games](https://gomokurank.github.io/games/): every game with a move-by-move replay page
+- [Test rules](https://gomokurank.github.io/rules/): clock, computer, openings, engine builds, change log
+
+## Data
+
+- [games.json](https://gomokurank.github.io/data/games.json): moves, time per move, evaluations, results, ratings
+- [games.csv](https://gomokurank.github.io/data/games.csv): one game per line
+- [games.sgf](https://gomokurank.github.io/data/games.sgf): all games in SGF
+
+Licence for the data: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit "Gomoku Rank" with a link to https://gomokurank.github.io/
+
+## Languages
+
+- [English](https://gomokurank.github.io/)
+- [한국어](https://gomokurank.github.io/ko/)
+- [中文](https://gomokurank.github.io/zh/)
+- [日本語](https://gomokurank.github.io/ja/)
+- [Tiếng Việt](https://gomokurank.github.io/vi/)
+- [Русский](https://gomokurank.github.io/ru/)

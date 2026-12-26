@@ -15,7 +15,9 @@ The pages at the top level are generated. Edit the files in `source/` and rebuil
 - Pela and SlowRenju were built with the Linux wrappers in [Tengen](https://github.com/SXKA/tengen/tree/master/engines).
 - `data/`: all games as JSON, CSV and SGF.
 
+The game records and ratings in `data/` are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit Gomoku Rank with a link to https://gomokurank.github.io/.
+
 Engine programs are not included. Each engine's page links to its source.
-The font is Schibsted Grotesk, SIL Open Font License (`FONT-LICENSE.txt`).
+The font is Schibsted Grotesk, SIL Open Font License (`font/OFL.txt`).
 
 To enter an engine, [open an issue](https://github.com/gomokurank/gomokurank.github.io/issues/new) with a link to it.
