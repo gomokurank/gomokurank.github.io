@@ -54,3 +54,4 @@ h1.h{font-size:clamp(28px,3.4vw,42px)}h2.h3{font-size:20px;margin:24px 0 8px}.sp
 .ci i{height:10px;top:8px;opacity:.28}.ci u{width:9px;height:9px;top:8.5px}.rank .me .ci i{background:var(--red)}
 .ver{font-weight:400;font-size:13px;color:var(--mut);white-space:nowrap}h1 .ver{font-size:.42em;letter-spacing:0}.cross th .ver{display:block;font-size:11px}.cross thead th{font-size:12px;padding-inline-end:6px;text-align:center}
 .rank .rk{white-space:nowrap;padding-inline-end:8px}
+.ops td{padding-block:8px}.ops{min-width:520px}a[href="#rating"]{white-space:nowrap}

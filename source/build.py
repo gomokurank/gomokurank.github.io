@@ -90,6 +90,10 @@ lo,hi=min(r["lo"] for r in rows)-40,max(r["hi"] for r in rows)+40;pos=lambda v:(
 cell={(a,b):[g for g in games if {g["black"],g["white"]}=={a,b}] for a in IDS for b in IDS if a!=b}
 num=lambda v:f"{v:g}".replace(".5","½").replace("0½","½") if v<1 else f"{v:g}".replace(".5","½")
 
+# ---------- how each opening has turned out for Black ----------
+bs_=lambda gs:sum({0:.5,1:1,2:0}[g["winner"]] for g in gs)/len(gs)*100
+OB=dict(n=N,b=sum(g["winner"]==1 for g in games),w=sum(g["winner"]==2 for g in games),d=sum(g["winner"]==0 for g in games),p=f"{bs_(games):.0f}")
+OT="".join(f'<tr><td>{o}</td><td>{" ".join(map(lab,q[0]["moves"][:q[0]["opening"]]))}</td><td class="n">{bs_(q):.0f}%</td><td class="n">{len(q)}</td></tr>' for o in OPS for q in[[g for g in games if g["opening_no"]==o]])
 for lang in ALL:
     t=T[lang];f=dict(n=N,o=len(OPS),g=PER,e=K);fm=lambda s:s.format_map(f)
     ld=[{"@context":"https://schema.org","@type":"WebSite","name":NAME,"alternateName":fm(t["title"]),"url":BASE+pre(lang),"inLanguage":lang}]
@@ -103,11 +107,12 @@ for lang in ALL:
             if a==b:return "<td class=x></td>"
             p=sum(pts(g,a) for g in cell[a,b]);q=p/len(cell[a,b]);return f'<td style="--q:{q*100:.0f}%" class="{"hi" if q>.55 else ""}">{num(p)}</td>'
         order=[r["id"] for r in rows];cr="".join(f'<tr><th class="name">{NV(a)}</th>{"".join(cx(a,b) for b in order)}</tr>' for a in order)
-        return f'''<div class="hero"><div class="t"><h1>{t["h1"]}</h1><p>{fm(t["lead"])}</p><table class="rank"><thead><tr><th></th><th>{c[0]}</th><th class="n">{c[1]}</th><th class="bw"></th><th class="n">{c[2]}</th><th class="n">{c[3]}</th></tr></thead><tbody>{tr}</tbody></table><p class="sm mut">{fm(t["prov"])}</p></div>
+        return f'''<div class="hero"><div class="t"><h1>{t["h1"]}</h1><p>{fm(t["lead"])}</p><table class="rank"><thead><tr><th></th><th>{c[0]}</th><th class="n">{c[1]}</th><th class="bw"></th><th class="n">{c[2]}</th><th class="n">{c[3]}</th></tr></thead><tbody>{tr}</tbody></table><p class="sm mut">{fm(t["prov"])} <a href="#rating">{t["rtl"]}</a></p></div>
 <div class="stage live" id="live" data-live='{json.dumps(LIVE,separators=(",",":"))}' data-t='{e(json.dumps({k:t[k] for k in("won","draw","move","nxt")},ensure_ascii=False))}'><div class="v"><div class="lh"><h2>{t["bc"]}</h2><span class="mc">{t["move"].format(n=ln(lead))}</span></div>{who(lead,t)}{board(lead)}<div class="ew">{graph(lead)}</div><div class="lf"><b class="rs">{res(lead,t)}</b><a class="op" href="/{slug(lead)}">{t["opn"]}</a></div><p class="sm nx"></p><p class="sm">{t["bcn"]}</p></div></div></div>
 <section class="pick"><div class="w"><h2>{t["pick"]}</h2><div class="gl">{cards}</div><p class="btns"><a class="btn" href="{L("games/")}">{fm(t["allg"])}</a><a class="btn o" href="{KOMI}">{t["playk"]}</a></p></div></section>
 <section><div class="w"><h2>{t["cross"]}</h2><p>{t["crossp"]}</p><div class="scroll"><table class="cross"><thead><tr><th class="name"></th>{"".join(f"<th>{NV(b)}</th>" for b in order)}</tr></thead><tbody>{cr}</tbody></table></div></div></section>
-<section class="dark"><div class="w"><h2>{t["how"]}</h2><dl class="facts">{"".join(f"<div><dt>{fm(a)}</dt><dd>{b}</dd></div>" for a,b in t["facts"])}</dl></div></section>
+<section id="rating"><div class="w"><h2>{t["rtl"]}</h2><div class="qa">{"".join(f"<div><h3>{a}</h3><p>{b}</p></div>" for a,b in t["rt"])}</div></div></section>
+<section class="dark"><div class="w"><h2>{t["how"]}</h2><dl class="facts">{"".join(f"<div><dt>{fm(a)}</dt><dd>{b}</dd></div>" for a,b in t["facts"])}</dl><p><a href="{L("rules/")}#openings">{t["oh"]}</a></p></div></section>
 <section><div class="w two"><h2>{t["coi"]}</h2><p class="lg">{t["coip"]}</p></div></section>
 <section><div class="w"><h2>{t["faqh"]}</h2><div class="qa">{"".join(f"<div><h3>{a}</h3><p>{b}</p></div>" for a,b in t["faq"])}</div><p class="btns"><a class="btn" href="{REPO}/issues/new">{t["enter"]}</a></p></div></section>'''
     page(lang,"",fm(t["title"]),fm(t["desc"]),home,True,ld,("live.js",))
@@ -118,7 +123,7 @@ for lang in ALL:
         return f'<table class="gt"><thead><tr><th>{c[0]}</th><th>{c[1]}</th><th>{c[2]}</th><th>{c[3]}</th><th class="n">{c[4]}</th></tr></thead><tbody>'+"".join(f'<tr data-e="{g["black"]} {g["white"]}"><td><a href="/{slug(g)}">{g["no"]}</a></td><td>{nm(g,1)}</td><td>{nm(g,2)}</td><td>{"½–½" if g["winner"]==0 else "1–0" if g["winner"]==1 else "0–1"}</td><td class="n">{ln(g)}</td></tr>' for g in gs)+"</tbody></table>"
     def arch(L):return f'<section class="top"><div class="w"><h1>{t["gh"]}</h1><p class="sp">{fm(t["lead"])}</p><div class="bar2"><label>{t["filt"]} <select id="ef"><option value="">{t["all"]}</option>{"".join(f"<option value={i}>{NM[i]}</option>" for i in IDS)}</select></label><span>{t["dl"]}: <a download href="/data/games.sgf">SGF</a> <a download href="/data/games.csv">CSV</a> <a download href="/data/games.json">JSON</a></span></div>{gtable(games)}</div></section>'
     page(lang,"games/",f'{t["gh"]} | {NAME}',fm(t["desc"]),arch)
-    def rules(L):return f'<section class="top"><div class="w"><h1>{t["rh"]}</h1><p class="sp">{t["rp"]}</p><table class="rules">{"".join(f"<tr><th>{a}</th><td>{b}</td></tr>" for a,b in R[lang])}</table></div></section>'
+    def rules(L):return f'<section class="top"><div class="w"><h1>{t["rh"]}</h1><p class="sp">{t["rp"]}</p><table class="rules">{"".join(f"<tr><th>{a}</th><td>{b}</td></tr>" for a,b in R[lang])}</table></div></section><section id="openings"><div class="w"><h2>{t["oh"]}</h2>{"".join(f"<p>{x}</p>" for x in t["ot"])}<p>{t["os"].format(**OB)}</p><div class="scroll"><table class="ops"><thead><tr><th>{t["oc"][0]}</th><th>{t["oc"][1]}</th><th class="n">{t["oc"][2]}</th><th class="n">{t["oc"][3]}</th></tr></thead><tbody>{OT}</tbody></table></div></div></section>'
     page(lang,"rules/",f'{t["rh"]} | {NAME}',R[lang][0][1]+" "+R[lang][1][1],rules)
     for r in rows:
         i=r["id"];_,ver,au,li,src,rev,gc=ENG[i];mine=[g for g in games if i in(g["black"],g["white"])]
