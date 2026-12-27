@@ -211,7 +211,7 @@ for lang in ALL:
         es=t["es"].format(x=r["name"],au=au,k=RANK[i],e=K,r=r["elo"],lo=r["lo"],hi=r["hi"],g=r["games"],w=r["w"],dr=r["d"],l=r["l"],p=f"{r['score']*100:.0f}")
         def wdl(gs):w=sum(pts(g,i)==1 for g in gs);d=sum(g["winner"]==0 for g in gs);return f"{w}–{d}–{len(gs)-w-d}"
         def eng(L):
-            v=t["ev"];info=[(v[0],ver+(f" ({rev})" if rev not in ver else "")),(v[1],e(au)),(v[2],li),(v[3],f'<a href="{src}">{src.split("//")[1]}</a>' if src else t["np"]),(v[4],f'<a href="{GOMOCUP}">{gc}</a>' if gc else ""),(v[5],wdl([g for g in mine if g["black"]==i])),(v[6],wdl([g for g in mine if g["white"]==i]))]
+            v=t["ev"];info=[(v[0],ver+(f" ({rev})" if rev not in ver else "")),(v[1],e(au)),(v[2],li),(v[3],f'<a href="{src}">{src.split("//")[1]}</a>' if src else t["np"]),(v[4],f'<a href="{GOMOCUP}">{gc}</a><br><small class="mut">{ns["GN"][lang][ns["GOMOCUP_ENTRY"][i]==ver].format(v=ns["GOMOCUP_ENTRY"][i],x=ver)}</small>' if gc else ""),(v[5],wdl([g for g in mine if g["black"]==i])),(v[6],wdl([g for g in mine if g["white"]==i]))]
             W=lambda gs:(sum(pts(g,i)==1 for g in gs),sum(g["winner"]==0 for g in gs),sum(pts(g,i)==0 for g in gs))
             info=[x for x in info if x[0] not in(v[5],v[6])]
             vs="".join(f'<tr><td class="rk"><i class="rs{" t" if RANK[o]<4 else ""}">{RANK[o]}</i></td><td class="nm"><a href="{L("engines/"+o+"/")}">{NV(o)}</a></td><td class="wd">{split(*W(cell[i,o]),t)}</td><td class="n"><a href="{L("games/")}#{i}+{o}">{sum(pts(g,i) for g in cell[i,o])/len(cell[i,o])*100:.0f}%</a></td></tr>' for o in [q["id"] for q in rows] if o!=i)
