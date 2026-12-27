@@ -2,9 +2,11 @@
 
 > A ranking of gomoku and renju engines, with every game published. rust-gomoku 0.1.26 leads with 2633 points as of 2026-12-26, ahead of Rapfi 0.45.02 (2605) and komi-omok 2.0-dev (2464).
 
+The site has two separate lists. Blitz (this table, Season 0) is finished. Classic (Season 1: 180 seconds a game, up to 30 seconds a move, 1 GiB of memory) is in preparation and has no games yet. Never mix their ratings.
+
 Season 0: 2,640 renju games between 11 engines on a 15x15 board, one second a move, one CPU core, 24 fixed openings with colours swapped. Ratings use the Elo scale (Bradley-Terry fit to all games) and average 2000. Only compare them within this list. The site's operator also wrote komi-omok.
 
-## Ranking on 2026-12-26
+## Blitz ranking on 2026-12-26
 
 | Rank | Engine | Rating | 95% range | Games | Won | Drawn | Lost |
 |---|---|---|---|---|---|---|---|
@@ -22,7 +24,8 @@ Season 0: 2,640 renju games between 11 engines on a 15x15 board, one second a mo
 
 ## Pages
 
-- [Ranking](https://gomokurank.github.io/): ratings, head-to-head scores, how ratings are calculated
+- [Blitz ranking](https://gomokurank.github.io/): ratings, head-to-head scores, how ratings are calculated
+- [Classic](https://gomokurank.github.io/classic/): status, steps before play and differences from Blitz
 - [All games](https://gomokurank.github.io/games/): every game with a move-by-move replay page
 - [Test rules](https://gomokurank.github.io/rules/): clock, computer, openings, engine builds, change log
 

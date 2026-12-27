@@ -30,7 +30,7 @@ if(gp){
       W=D;document.documentElement.lang=l;
       for(const el of $$('[data-i]')){const x=el.dataset.x||'';el.textContent=fill(D[el.dataset.i],el.dataset.v,x[0]==='='?x.slice(1):D[x]||'')}
       for(const el of $$('[data-a]')){el.setAttribute('aria-label',D[el.dataset.a]);if(el.title)el.title=D[el.dataset.a]}
-      $$('header nav:not(.lang) a').forEach((a,i)=>{a.textContent=D.nav[i];a.href='/'+l+['/','/games/','/rules/'][i]});document.querySelector('header b a').href='/'+l+'/';
+      $$('header nav:not(.lang) a').forEach((a,i)=>{a.textContent=D.menu[i];a.href='/'+l+['/','/classic/','/games/','/rules/'][i]});document.querySelector('header b a').href='/'+l+'/';
       for(const a of $$('a[data-l]'))a.href='/'+l+a.getAttribute('href').replace(/^\/(ko|zh|ja|vi|ru)\//,'/');
       for(const a of links)a.lang===l?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');redraw()}};
   for(const a of $$('.lang a'))a.onclick=ev=>{if(ev.metaKey||ev.ctrlKey)return;ev.preventDefault();keep('lang',a.lang);say(a.lang)};

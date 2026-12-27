@@ -4,6 +4,7 @@ Change BASE if the site moves to another address."""
 import csv,hashlib,html,json,math,os,random,re,shutil,sys
 from dashboard import localize, mast, comparison, pairs, archive, COPY
 from checks import check
+from tracks import TX, switch, classic
 BASE="https://gomokurank.github.io/";REPO="https://github.com/gomokurank/gomokurank.github.io"
 KOMI="https://nasser-lim.github.io/komi-omok/";NAME="Gomoku Rank";LOGO='<svg viewBox="0 0 34 34" width="34" height="34" aria-hidden="true"><path fill="#e2b263" d="M0 0h34v34H0z"/><path stroke="#1b1409" d="M0 17h34M17 0v34" /><circle cx="17" cy="17" r="11" fill="#121413"/><circle cx="13" cy="12.500" r="3" fill="#6b706c"/></svg>';GOMOCUP="https://gomocup.org/static/tournaments/2026/results/renju/_result.txt"
 HERE=os.path.dirname(os.path.abspath(__file__));SRC=HERE+"/src";OUT=sys.argv[1]
@@ -17,9 +18,12 @@ slug=lambda g:f'games/{g["no"]:04d}-{g["black"]}-vs-{g["white"]}/'
 pts=lambda g,i:.5 if g["winner"]==0 else float((g["black"] if g["winner"]==1 else g["white"])==i)
 
 ops=json.load(open(HERE+"/arena/openings.json"))
+SEAL=json.load(open(HERE+"/../season1/commitment.json"))["sha256"]
 check(games,ops,IDS)
 prior=json.load(open(HERE+"/data/prior-ratings.json"))
-for locale in ALL: localize(T[locale],R[locale],locale)
+for locale in ALL:
+    localize(T[locale],R[locale],locale);x=TX[locale]
+    T[locale].update(rkh=x["rkh"],badge=x["badge"],menu=[x["blitz"],x["classic"]]+T[locale]["nav"][1:])
 
 # ---------- ratings: Bradley-Terry, draw = half a win, plus one virtual draw against an average (2000) opponent ----------
 IX={i:k for k,i in enumerate(IDS)};K=len(IDS)
@@ -124,7 +128,7 @@ def page(lang,path,title,desc,body,multi=True,ld=(),js=("board.js",),defs=True):
 <meta property="og:type" content="website"><meta property="og:site_name" content="{NAME}"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{BASE}{full}"><meta property="og:image" content="{BASE}og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="{NAME}: {e(T[lang]["h1"])}"><meta property="og:locale" content="{t["loc"]}"><meta name="twitter:card" content="summary_large_image">
 <link rel="alternate" type="application/json" title="{NAME} data" href="/data/games.json"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="{VER("style.css")}">{"".join(f'<script src="{VER(j)}" defer></script>' for j in js)}
 {"".join('<script type="application/ld+json">'+json.dumps(x,ensure_ascii=False).replace("<",chr(92)+"u003c")+"</script>" for x in ld)}</head><body>{DEFS if defs else ""}
-<header><div class="w"><b><a href="{L("")}">{LOGO}{NAME}</a></b><nav>{"".join(f'<a href="{L(p)}"{" aria-current=page" if p==path else ""}>{n}</a>' for p,n in zip(("","games/","rules/"),t["nav"]))}</nav><nav class="lang" aria-label="Language">{lang_nav}</nav></div></header>
+<header><div class="w"><b><a href="{L("")}">{LOGO}{NAME}</a></b><nav>{"".join(f'<a href="{L(p)}"{" aria-current=page" if p==path else ""}>{n}</a>' for p,n in zip(("","classic/","games/","rules/"),t["menu"]))}</nav><nav class="lang" aria-label="Language">{lang_nav}</nav></div></header>
 <main>{body(L)}</main>
 <footer><div class="w"><p>{t["foot"]}</p><p><a href="{REPO}">GitHub</a> · <time datetime="{DATE}">{DATE}</time></p></div></footer></body></html>''');urls.append((full,path if multi else None))
 
@@ -177,6 +181,7 @@ for lang in ALL:
             p=sum(pts(g,a) for g in cell[a,b]);q=p/len(cell[a,b]);return f'<td style="--q:{q*100:.0f}%;--fg:{"white" if q>=.71 else "#061524"}"><a href="{L("games/")}#{a}+{b}" title="{NM[a]} – {NM[b]}: {num(p)} / {len(cell[a,b])}">{num(p)}</a></td>'
         order=[r["id"] for r in rows];cr="".join(f'<tr><th class="name">{NV(a)}</th>{"".join(cx(a,b) for b in order)}</tr>' for a in order)
         return f'''{mast(lang,t,nf,K,len(OPS),DATE,L)}
+{switch(lang,L,"blitz")}
 <div class="desk w"><div id="ranking"><div class="stand"><h2>{t["rkh"]}</h2><a href="{L("games/")}">{fm(t["allg"])} ↗</a></div>
 <table class="rank"><thead><tr><th>#</th><th>{c[0]}</th><th class="n">{c[1]}</th><th class="bw">{c[2]}<div class="ax" aria-label="{c[2]}">{AXH}</div></th><th class="wd">{t["wdl"]}</th><th class="n sc">{c[3]}</th></tr></thead><tbody>{tr}</tbody></table>
 <p class="sm mut">{fm(t["prov"])} <a href="#rating">{t["rtl"]}</a></p>
@@ -194,8 +199,9 @@ for lang in ALL:
         def nm(g,s):
             i=g["black" if s==1 else "white"];return f'<i class="s {"k" if s==1 else "w"}"></i>'+(f'<b>{NM[i]}</b>' if g["winner"]==s else NM[i])
         return f'<table class="gt"><thead><tr><th>{c[0]}</th><th>{c[1]}</th><th>{c[2]}</th><th>{c[3]}</th><th class="n">{c[4]}</th></tr></thead><tbody>'+"".join(f'<tr data-e="{g["black"]} {g["white"]}"><td><a href="/{slug(g)}">{g["no"]}</a></td><td>{nm(g,1)}</td><td>{nm(g,2)}</td><td>{"½–½" if g["winner"]==0 else "1–0" if g["winner"]==1 else "0–1"}</td><td class="n">{ln(g)}</td></tr>' for g in gs)+"</tbody></table>"
-    def arch(L):return f'<section class="top"><div class="w"><h1>{t["gh"]}</h1><p class="sp">{fm(t["lead"])}</p><div class="bar2"><label>{t["filt"]} <select id="ef"><option value="">{t["all"]}</option>{"".join(f"<option value={i}>{NM[i]}</option>" for i in IDS)}</select></label><label>{t["opp"]} <select id="eo"><option value="">{t["all"]}</option>{"".join(f"<option value={i}>{NM[i]}</option>" for i in IDS)}</select></label><output id="ec" data-t="{t["cnt"]}">{t["cnt"].format(n=nf)}</output><span>{t["dl"]}: <a download href="/data/games.sgf">SGF</a> <a download href="/data/games.csv">CSV</a> <a download href="/data/games.json">JSON</a> (<a rel="license" href="{LICENSE}">CC BY 4.0</a>)</span></div>{gtable(games)}</div></section>'
+    def arch(L):return f'<section class="top"><div class="w"><h1>{t["gh"]}</h1><p class="sp"><b class="tag">{t["badge"]}</b></p><p>{fm(t["lead"])}</p><div class="bar2"><label>{t["filt"]} <select id="ef"><option value="">{t["all"]}</option>{"".join(f"<option value={i}>{NM[i]}</option>" for i in IDS)}</select></label><label>{t["opp"]} <select id="eo"><option value="">{t["all"]}</option>{"".join(f"<option value={i}>{NM[i]}</option>" for i in IDS)}</select></label><output id="ec" data-t="{t["cnt"]}">{t["cnt"].format(n=nf)}</output><span>{t["dl"]}: <a download href="/data/games.sgf">SGF</a> <a download href="/data/games.csv">CSV</a> <a download href="/data/games.json">JSON</a> (<a rel="license" href="{LICENSE}">CC BY 4.0</a>)</span></div>{gtable(games)}</div></section>'
     page(lang,"games/",f'{t["gh"]} | {NAME}',fm(t["gd"]),arch,True,[crumbs(lang,(t["gh"],"games/"))]+([dataset] if lang=="en" else []))
+    page(lang,"classic/",f'{TX[lang]["page"]} | {NAME}',TX[lang]["desc"],lambda L:classic(lang,L,REPO,SEAL),True,[crumbs(lang,(TX[lang]["classic"],"classic/")),{"@context":"https://schema.org","@type":"WebPage","name":TX[lang]["page"],"description":TX[lang]["desc"],"url":f"{BASE}{pre(lang)}classic/","inLanguage":lang,"isPartOf":{"@id":BASE+"#site"}}])
     season_label,notice= {
         'en':('Season 1 rules & fairness charter','Season 0 results remain unchanged. Season 1 has 100 sealed openings. Play has not started.'),
         'ko':('시즌 1 평가 규정과 공정성 헌장','시즌 0 결과는 그대로 유지됩니다. 시즌 1 개막 100개를 봉인했고 아직 대국을 시작하지 않았습니다.'),
@@ -204,7 +210,7 @@ for lang in ALL:
         'vi':('Quy tắc và cam kết công bằng mùa 1','Kết quả mùa 0 không đổi. Đã niêm phong 100 khai cuộc mùa 1. Chưa thi đấu.'),
         'ru':('Регламент и хартия честной игры сезона 1','Итоги сезона 0 без изменений. Зафиксированы 100 дебютов сезона 1. Игры ещё не начались.')
     }[lang]
-    def rules(L):return f'<section class="top"><div class="w"><h1>{t["rh"]}</h1><p class="sp">{notice}</p><p><a href="{REPO}/tree/main/season1">{season_label} ↗</a> · <a href="/season1/commitment.json">SHA-256</a></p><table class="rules">{"".join(f"<tr><th>{a}</th><td>{b}</td></tr>" for a,b in R[lang][:-2]+R[lang][-1:])}</table><div id="audit"><h2>{COPY[lang][11]}</h2><a href="/data/paired.json">Δ Elo · JSON</a> · <a href="/data/audit.json">SHA-256 · JSON</a>{archive(lang,t,prior)}</div></div></section><section id="openings"><div class="w"><h2>{t["oh"]}</h2>{"".join(f"<p>{x}</p>" for x in t["ot"])}<p>{t["os"].format(**{**OB,"n":nf})}</p>{cards_open(t)}</div></section>'
+    def rules(L):return f'<section class="top"><div class="w"><h1>{t["rh"]}</h1><p class="sp"><b class="tag">{t["badge"]}</b></p><p>{notice} <a href="{L("classic/")}">{TX[lang]["classic"]}</a></p><p><a href="{REPO}/tree/main/season1">{season_label} ↗</a> · <a href="/season1/commitment.json">SHA-256</a></p><table class="rules">{"".join(f"<tr><th>{a}</th><td>{b}</td></tr>" for a,b in R[lang][:-2]+R[lang][-1:])}</table><div id="audit"><h2>{COPY[lang][11]}</h2><a href="/data/paired.json">Δ Elo · JSON</a> · <a href="/data/audit.json">SHA-256 · JSON</a>{archive(lang,t,prior)}</div></div></section><section id="openings"><div class="w"><h2>{t["oh"]}</h2>{"".join(f"<p>{x}</p>" for x in t["ot"])}<p>{t["os"].format(**{**OB,"n":nf})}</p>{cards_open(t)}</div></section>'
     page(lang,"rules/",f'{t["rh"]} | {NAME}',R[lang][0][1]+" "+R[lang][1][1],rules,True,[crumbs(lang,(t["rh"],"rules/"))])
     for r in rows:
         i=r["id"];_,ver,au,li,src,rev,gc=ENG[i];mine=[g for g in games if i in(g["black"],g["white"])]
@@ -216,7 +222,7 @@ for lang in ALL:
             info=[x for x in info if x[0] not in(v[5],v[6])]
             vs="".join(f'<tr><td class="rk"><i class="rs{" t" if RANK[o]<4 else ""}">{RANK[o]}</i></td><td class="nm"><a href="{L("engines/"+o+"/")}">{NV(o)}</a></td><td class="wd">{split(*W(cell[i,o]),t)}</td><td class="n"><a href="{L("games/")}#{i}+{o}">{sum(pts(g,i) for g in cell[i,o])/len(cell[i,o])*100:.0f}%</a></td></tr>' for o in [q["id"] for q in rows] if o!=i)
             sides="".join(f'<div><h3><i class="s {c}"></i>{h}</h3>{split(*W([g for g in mine if g[k]==i]),t,True)}</div>' for c,k,h in(("k","black",v[5]),("w","white",v[6])))
-            return f'''<div class="ehero"><div class="w"><div><h1>{NV(i)}</h1><p>{e(es)}</p></div><div class="erk"><span class="ps">{RANK[i]}</span><p class="huge">{r["elo"]}</p><p>{t["cols"][2]}: {r["lo"]}–{r["hi"]}</p></div><div class="escale"><div class="ax">{AXH}</div><div class="all">{"".join(f'<a style="left:{pos(q["elo"]):.1f}%" href="{L("engines/"+q["id"]+"/")}" title="{q["name"]}: {q["elo"]}" aria-label="{q["name"]}: {q["elo"]}"{" class=me" if q["id"]==i else ""}></a>' for q in rows)}</div></div></div></div>
+            return f'''<div class="ehero"><div class="w"><div><h1>{NV(i)}</h1><p>{e(es)}</p></div><div class="lists"><div class="erk"><h2>{TX[lang]["blitz"]}</h2><span class="ps">{RANK[i]}</span><p class="huge">{r["elo"]}</p><p>{t["cols"][2]}: {r["lo"]}–{r["hi"]}</p></div><div class="ecl"><h2><a href="{L("classic/")}">{TX[lang]["classic"]}</a></h2><p><b>{TX[lang]["esoon"]}</b><br>{TX[lang]["eday"]}</p></div></div><div class="escale"><div class="ax">{AXH}</div><div class="all">{"".join(f'<a style="left:{pos(q["elo"]):.1f}%" href="{L("engines/"+q["id"]+"/")}" title="{q["name"]}: {q["elo"]}" aria-label="{q["name"]}: {q["elo"]}"{" class=me" if q["id"]==i else ""}></a>' for q in rows)}</div></div></div></div>
 <section class="top"><div class="w two ed"><div><h2>{t["wdl"]}</h2>{split(r["w"],r["d"],r["l"],t,True)}<div class="sides">{sides}</div><table class="rules sm2">{"".join(f"<tr><th>{a}</th><td>{b}</td></tr>" for a,b in info if b)}</table></div><div><h2>{t["vs"]}</h2><table class="vst">{vs}</table></div></div></section><section><div class="w"><h2>{t["eg2"].format(x=r["name"])}</h2><div class="bar2"><label>{t["opp"]} <select id="eo"><option value="">{t["all"]}</option>{"".join(f"<option value={q}>{NM[q]}</option>" for q in IDS if q!=i)}</select></label><output id="ec" data-t="{t["cnt"]}">{t["cnt"].format(n=len(mine))}</output></div>{gtable(mine)}</div></section>'''
         ent={"@type":"SoftwareSourceCode" if src else "CreativeWork","name":ENG[i][0],"version":ver,"author":people(au),**({"codeRepository":src} if src else {}),**({"license":[{"MIT":"https://opensource.org/license/mit","GPL-3.0":"https://www.gnu.org/licenses/gpl-3.0.html","GPL-2.0":"https://www.gnu.org/licenses/old-licenses/gpl-2.0.html"}[x] for x in li.split(", ")]} if li else {})}
         page(lang,f"engines/{i}/",f'{r["name"]}: {r["elo"]} | {t["h1"]}',es,eng,True,[crumbs(lang,(r["name"],f"engines/{i}/")),{"@context":"https://schema.org","@type":"WebPage","name":f'{r["name"]}: {r["elo"]}',"description":es,"url":f"{BASE}{pre(lang)}engines/{i}/","inLanguage":lang,"dateModified":DATE,"isPartOf":{"@id":BASE+"#site"},"mainEntity":ent}])
@@ -236,7 +242,7 @@ for k,g in enumerate(games):
         nav="".join(f'<a class="btn o" href="/{slug(games[q])}">{I(s)}</a>' for q,s in((k-1,"prev"),(k+1,"next")) if 0<=q<N)
         ex=[f'<span data-i="spm" data-v="{a(c)}">{t["spm"].format(n=a(c))}</span>' if a(c) else "" for c in(0,1)]
         wp=wins(g,t,rg);wi=NM[g["black"] if g["winner"]==1 else g["white"]]
-        return f'''<div class="gp"><div class="stage"><div class="v" data-total="{n}" data-open="{g["opening"]}">{who(g,t,ex,True)}{board(g)}{vc}{wp}<p class="sm kb" hidden data-i="kb">{t["kb"]}</p></div></div><div class="t"><p class="mut">{I("gm",g["no"])}</p><h1 class="h">{b} v {w}</h1><p class="res">{I("draw") if g["winner"]==0 else I("won",None,wi)}, {I("mv",n)}</p><p>{I("sum",g["opening"])}</p>
+        return f'''<div class="gp"><div class="stage"><div class="v" data-total="{n}" data-open="{g["opening"]}">{who(g,t,ex,True)}{board(g)}{vc}{wp}<p class="sm kb" hidden data-i="kb">{t["kb"]}</p></div></div><div class="t"><p class="mut">{I("badge")} · {I("gm",g["no"])}</p><h1 class="h">{b} v {w}</h1><p class="res">{I("draw") if g["winner"]==0 else I("won",None,wi)}, {I("mv",n)}</p><p>{I("sum",g["opening"])}</p>
 <table class="rules sm2"><tr><th data-i="black">Black</th><td><a data-l href="/engines/{g["black"]}/">{b}</a></td></tr><tr><th data-i="white">White</th><td><a data-l href="/engines/{g["white"]}/">{w}</a></td></tr><tr><th data-i="endd">{t["endd"]}</th><td>{I(r_)}{" ("+g["reason"].replace("forbidden_","").replace("_"," ")+")" if r_=="forbidden" else ""}</td></tr><tr><th>{I("opg",g["opening_no"])}</th><td><a data-l href="/rules/#openings">{" ".join(map(lab,g["moves"][:g["opening"]]))}</a></td></tr><tr><th data-i="played">{t["played"]}</th><td>{g["date"][:10]}</td></tr></table><h2 class="h3" data-i="mvs">{t["mvs"]}</h2><ol class="mv">{mv}</ol><p class="sp"><a data-l href="/games/#{g["black"]}+{g["white"]}">{I("pair",pair)}</a><br><a download href="/data/sgf/{g["no"]:04d}.sgf">{I("sgf")}</a></p><div class="btns">{nav}</div></div></div>'''
     page("en",slug(g),f'{b} v {w}, game {g["no"]}: {out.lower() if g["winner"]==0 else out} in {n} | {NAME}',f'Replay {b} (Black) against {w} (White) in renju. {out} after {n} moves by {WHY(g)}. Opening {" ".join(map(lab,g["moves"][:g["opening"]]))}.',gp,False,[crumbs("en",(t["gh"],"games/"),(f'Game {g["no"]}',slug(g))),{"@context":"https://schema.org","@type":"CreativeWork","name":f'{b} v {w}, game {g["no"]}',"description":f'{out} in {n} moves by {WHY(g)}.',"url":BASE+slug(g),"dateCreated":g["date"],"inLanguage":"en","isPartOf":DATA,"about":[{"@type":"Thing","name":x,"url":f"{BASE}engines/{q}/"} for x,q in((b,g["black"]),(w,g["white"]))],"encoding":{"@type":"MediaObject","encodingFormat":"application/x-go-sgf","contentUrl":f'{BASE}data/sgf/{g["no"]:04d}.sgf'}}])
 
@@ -256,16 +262,19 @@ write("llms.txt",f"""# {NAME}
 
 > A ranking of gomoku and renju engines, with every game published. {T["en"]["top"].format(d=DATE,**{k+q:v for k,r in zip("abc",rows) for q,v in(("",r["name"]),("r",r["elo"]))})}
 
+The site has two separate lists. Blitz (this table, Season 0) is finished. Classic (Season 1: 180 seconds a game, up to 30 seconds a move, 1 GiB of memory) is in preparation and has no games yet. Never mix their ratings.
+
 Season 0: {N:,} renju games between {K} engines on a 15x15 board, one second a move, one CPU core, {len(OPS)} fixed openings with colours swapped. Ratings use the Elo scale (Bradley-Terry fit to all games) and average 2000. Only compare them within this list. The site's operator also wrote komi-omok.
 
-## Ranking on {DATE}
+## Blitz ranking on {DATE}
 
 | Rank | Engine | Rating | 95% range | Games | Won | Drawn | Lost |
 |---|---|---|---|---|---|---|---|
 """+"".join(f'| {k} | [{r["name"]}]({BASE}engines/{r["id"]}/) | {r["elo"]} | {r["lo"]}-{r["hi"]} | {r["games"]} | {r["w"]} | {r["d"]} | {r["l"]} |\n' for k,r in enumerate(rows,1))+f"""
 ## Pages
 
-- [Ranking]({BASE}): ratings, head-to-head scores, how ratings are calculated
+- [Blitz ranking]({BASE}): ratings, head-to-head scores, how ratings are calculated
+- [Classic]({BASE}classic/): status, steps before play and differences from Blitz
 - [All games]({BASE}games/): every game with a move-by-move replay page
 - [Test rules]({BASE}rules/): clock, computer, openings, engine builds, change log
 
