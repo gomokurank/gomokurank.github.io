@@ -87,7 +87,7 @@ def verdict(v,t):
     if 45<=v<=55:return t["even"]
     return t["wng" if v>=85 or v<=15 else "ahd"].format(x=t["black"] if v>50 else t["white"])
 def area(E):
-    n=len(E);p=[(k/n*100,100-v) for k,v in enumerate(E,1) if v is not None]
+    n=len(E);p=[(k/n*100,100-max(5,min(95,v))) for k,v in enumerate(E,1) if v is not None]
     return f'M{p[0][0]:.1f} 100L'+"L".join(f"{x:.1f} {y}" for x,y in p)+f"L{p[-1][0]:.1f} 100Z",p[0][0]
 def wins(g,t,ctl=""):
     """The estimate panel: who is ahead now (a split bar) and how it changed (Black's share from below, White's from above)."""
@@ -96,7 +96,7 @@ def wins(g,t,ctl=""):
     v=E[-1];n=len(E);d,x0=area(E);T_=turning(g);step=10 if n<=70 else 20 if n<=140 else 40
     tick="".join(f'<span style="left:{k/n*100:.1f}%">{k}</span>' for k in range(step,n+1,step))
     q=reports(g);wn=t["black"] if g["winner"]==1 else t["white"]
-    return f'''<div class="wp" data-w="{g["winner"]}" data-e="{",".join("" if x is None else str(x) for x in E)}"><div class="index-label"><span data-i="est">{t["est"]}</span> · 0–100</div><div class="wv"><span><i class="s k"></i><span data-i="black">{t["black"]}</span> <b class="pb">{v}</b></span><b class="vd">{t["won"].format(x=wn) if g["winner"] else verdict(v,t)}</b><span><b class="pw">{100-v}</b> <span data-i="white">{t["white"]}</span> <i class="s"></i></span></div><div class="wb"><i style="width:{v}%"></i></div>
+    return f'''<div class="wp" data-w="{g["winner"]}" data-e="{",".join("" if x is None else str(x) for x in E)}"><div class="index-label"><span data-i="est">{t["est"]}</span></div><div class="wv"><span><i class="s k"></i><span data-i="black">{t["black"]}</span> <b class="pb"></b></span><b class="vd">{t["won"].format(x=wn) if g["winner"] else t["draw"]}</b><span><b class="pw"></b> <span data-i="white">{t["white"]}</span> <i class="s"></i></span></div><div class="wb" hidden><i style="width:50%"></i></div>
 <div class="gw"><svg class="eg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="ar" d="{d}"/></svg><i class="op0" style="width:{x0:.1f}%"></i><i class="mid"></i>{f'<i class="tn" style="left:{T_/n*100:.1f}%"></i>' if T_ else ""}<i class="veil"></i><i class="cu"></i><b class="tip" hidden></b>{ctl}</div><div class="tk">{tick}</div>{f'<p class="tnp"><i></i><a href="#{T_}" data-i="turn" data-x="{"black" if g["winner"]==1 else "white"}" data-v="{T_}">{t["turn"].format(x=wn,n=T_)}</a></p>' if T_ else ""}<p class="sm" data-i="{"eg" if len(q)>1 else "eg1"}" data-x="={NM[q[0]]}">{t["eg"] if len(q)>1 else t["eg1"].format(x=NM[q[0]])}</p></div>'''
 def who(g,t,extra=("",""),score=False):
     s=("½","½") if g["winner"]==0 else ("1","0") if g["winner"]==1 else ("0","1")
@@ -181,7 +181,7 @@ for lang in ALL:
 <table class="rank"><thead><tr><th>#</th><th>{c[0]}</th><th class="n">{c[1]}</th><th class="bw">{c[2]}<div class="ax" aria-label="{c[2]}">{AXH}</div></th><th class="wd">{t["wdl"]}</th><th class="n sc">{c[3]}</th></tr></thead><tbody>{tr}</tbody></table>
 <p class="sm mut">{fm(t["prov"])} <a href="#rating">{t["rtl"]}</a></p>
 {comparison(lang,t,L,NM,diffs,order)}</div>
-<aside><div class="stage live" id="live" data-live='{json.dumps(LIVE,separators=(",",":"))}' data-t='{e(json.dumps({k:t[k] for k in("won","draw","move","nxt","black","white","even","ahd","wng","fo")},ensure_ascii=False))}'><div class="v"><div class="lh"><h2>{t["bc"]}</h2><span class="mc">{t["move"].format(n=ln(lead))}</span></div>{who(lead,t)}{board(lead)}{wins(lead,t)}<div class="lf"><b class="rs">{res(lead,t)}</b><a class="op" href="/{slug(lead)}">{t["opn"]}</a></div><p class="sm nx"></p><p class="sm">{t["bcn"]}</p></div></div><a class="audit-link" href="{L('rules/')}#audit">{COPY[lang][11]} ↗</a></aside></div>
+<aside><div class="stage live" id="live" data-live='{json.dumps(LIVE,separators=(",",":"))}' data-t='{e(json.dumps({k:t[k] for k in("won","draw","move","nxt","black","white","even","ahd","wng","fo","na","eg")},ensure_ascii=False))}'><div class="v"><div class="lh"><h2>{t["bc"]}</h2><span class="mc">{t["move"].format(n=ln(lead))}</span></div>{who(lead,t)}{board(lead)}{wins(lead,t)}<div class="lf"><b class="rs">{res(lead,t)}</b><a class="op" href="/{slug(lead)}">{t["opn"]}</a></div><p class="sm nx"></p><p class="sm">{t["bcn"]}</p></div></div><a class="audit-link" href="{L('rules/')}#audit">{COPY[lang][11]} ↗</a></aside></div>
 <section class="pick"><div class="w"><h2>{t["pick"]}</h2><div class="gl">{cards}</div><p class="btns"><a class="btn o" href="{KOMI}">{t["playk"]}</a></p></div></section>
 <section><div class="w"><h2>{t["cross"]}</h2><p>{t["crossp"]}</p><div class="scroll"><table class="cross"><thead><tr><th class="name"></th>{"".join(f"<th>{NV(b)}</th>" for b in order)}</tr></thead><tbody>{cr}</tbody></table></div></div></section>
 <section id="rating"><div class="w"><h2>{t["rtl"]}</h2><div class="qa">{"".join(f"<div><h3>{a}</h3><p>{b}</p></div>" for a,b in t["rt"])}</div></div></section>

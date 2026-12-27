@@ -10,6 +10,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - run: node source/check-ui.cjs
       - run: python -m compileall -q source
       - run: python source/build.py .
       - run: python source/verify.py .

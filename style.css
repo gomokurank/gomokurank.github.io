@@ -180,3 +180,8 @@ div.desk{display:grid;grid-template-columns:minmax(0,1fr) 32%;gap:22px;margin-bl
 .rank .wdl>span{gap:2px}
 .live .pn{overflow-wrap:anywhere}
 @media(max-width:560px){.rank th.n:not(.sc){padding-right:10px}.rank th.wd{padding:0}.rank td.wd{padding-left:1px}}
+
+/* Recorded opening positions have no assessment; hidden bars cannot resemble a score. */
+.wp [hidden]{display:none!important}.wp .index-label{font-weight:700}.wp>.sm{line-height:1.65}
+.wp .pb,.wp .pw{display:none}
+.wp .op0{opacity:.72}.wp .vd{font-size:clamp(.85rem,2vw,1rem)}
