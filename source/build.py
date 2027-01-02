@@ -5,6 +5,7 @@ import csv,hashlib,html,json,math,os,random,re,shutil,sys
 from dashboard import localize, mast, comparison, pairs, archive, COPY
 from checks import check
 from tracks import TX, switch, classic
+import seo
 BASE="https://gomokurank.github.io/";REPO="https://github.com/gomokurank/gomokurank.github.io"
 KOMI="https://nasser-lim.github.io/komi-omok/";NAME="Gomoku Rank";LOGO='<svg viewBox="0 0 34 34" width="34" height="34" aria-hidden="true"><path fill="#e2b263" d="M0 0h34v34H0z"/><path stroke="#1b1409" d="M0 17h34M17 0v34" /><circle cx="17" cy="17" r="11" fill="#121413"/><circle cx="13" cy="12.500" r="3" fill="#6b706c"/></svg>';GOMOCUP="https://gomocup.org/static/tournaments/2026/results/renju/_result.txt"
 HERE=os.path.dirname(os.path.abspath(__file__));SRC=HERE+"/src";OUT=sys.argv[1]
@@ -113,24 +114,27 @@ def write(p,s):
 pre=lambda l:"" if l=="en" else l+"/"
 urls=[]
 LICENSE="https://creativecommons.org/licenses/by/4.0/"   # for the game data and ratings, not the site code or the engines
-ORG={"@type":"Organization","@id":BASE+"#org","name":NAME,"url":BASE,"logo":BASE+"icon.svg","sameAs":[REPO]}
+ORG={"@type":"Organization","@id":BASE+"#org","name":NAME,"url":BASE,"logo":BASE+"icon.svg","sameAs":[REPO,seo.YOUTUBE]}
 ORGREF={"@id":BASE+"#org"};DATA={"@id":BASE+"games/#dataset"}
 crumbs=lambda lang,*it:{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":k,"name":n,"item":BASE+pre(lang)+u} for k,(n,u) in enumerate([(T[lang]["nav"][0],"")]+list(it),1)]}
 def people(a):return [{"@type":"Person","name":x} for x in a.replace(" and contributors","").split(", ")]
 def page(lang,path,title,desc,body,multi=True,ld=(),js=("board.js",),defs=True):
     t=T[lang];full=pre(lang)+path;L=lambda p,l=lang:"/"+pre(l)+p
+    ld=[dict(x,dateModified=seo.UPDATED) if x.get("@type")=="WebPage" else x for x in ld]
+    verification=f'<meta name="google-site-verification" content="{seo.GOOGLE_VERIFICATION}">' if full=="" else ""
     alt="".join(f'<link rel="alternate" hreflang="{c}" href="{BASE}{pre(c)}{path}">' for c in ALL)+f'<link rel="alternate" hreflang="x-default" href="{BASE}{path}">' if multi else ""
     lang_nav="".join(f'<a lang="{c}" hreflang="{c}" href="{L(path if multi else "",c)}"{" aria-current=page" if c==lang else ""}>{n}</a>' for c,n in CODES)
     write(full+"index.html",f'''<!DOCTYPE html>
 <html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)}</title><meta name="description" content="{e(desc)}">
-<link rel="canonical" href="{BASE}{full}">{alt}<meta name="robots" content="max-image-preview:large">
+<link rel="canonical" href="{BASE}{full}">{alt}<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">{verification}
 <meta property="og:type" content="website"><meta property="og:site_name" content="{NAME}"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{BASE}{full}"><meta property="og:image" content="{BASE}og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="{NAME}: {e(T[lang]["h1"])}"><meta property="og:locale" content="{t["loc"]}"><meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{e(title)}"><meta name="twitter:description" content="{e(desc)}"><meta name="twitter:image" content="{BASE}og.png"><meta name="twitter:image:alt" content="{NAME}: {e(T[lang]['h1'])}">
 <link rel="alternate" type="application/json" title="{NAME} data" href="/data/games.json"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="{VER("style.css")}">{"".join(f'<script src="{VER(j)}" defer></script>' for j in js)}
 {"".join('<script type="application/ld+json">'+json.dumps(x,ensure_ascii=False).replace("<",chr(92)+"u003c")+"</script>" for x in ld)}</head><body>{DEFS if defs else ""}
 <header><div class="w"><b><a href="{L("")}">{LOGO}{NAME}</a></b><nav>{"".join(f'<a href="{L(p)}"{" aria-current=page" if p==path else ""}>{n}</a>' for p,n in zip(("","classic/","games/","rules/"),t["menu"]))}</nav><nav class="lang" aria-label="Language">{lang_nav}</nav></div></header>
 <main>{body(L)}</main>
-<footer><div class="w"><p>{t["foot"]}</p><p><a href="{REPO}">GitHub</a> · <time datetime="{DATE}">{DATE}</time></p></div></footer></body></html>''');urls.append((full,path if multi else None))
+<footer><div class="w"><p>{t["foot"]}</p><p><a href="{L('faq/')}">{t['faqh']}</a> · <a href="{seo.YOUTUBE}">YouTube</a> · <a href="{REPO}">GitHub</a> · <time datetime="{DATE}">{DATE}</time></p></div></footer></body></html>''');urls.append((full,path if multi else None))
 
 # ---------- broadcast schedule: every visitor's clock picks the same move ----------
 OPEN_S,MOVE_S,END_S=4,2.2,14
@@ -167,8 +171,10 @@ def cards_open(t):  # the openings as small boards, each with Black's score
     return f'<ol class="opl">{o}</ol>'
 for lang in ALL:
     t=T[lang];nf=f"{N:,}".replace(",",{"ru":"\u00a0","vi":"."}.get(lang,","));f=dict(n=nf,o=len(OPS),g=PER,e=K);fm=lambda s:s.format_map(f)
+    sc=seo.COPY[lang];t['title'],t['desc']=sc[:2]
+    qa=seo.questions(lang,rows,diffs,DATE,N,K,t['faq'])
     top=t["top"].format(d=DATE,**{k+q:v for k,r in zip("abc",rows) for q,v in(("",r["name"]),("r",r["elo"]))})
-    ld=[{"@context":"https://schema.org","@type":"WebSite","@id":BASE+"#site","name":NAME,"url":BASE,"inLanguage":ALL,"publisher":ORG},
+    ld=[{"@context":"https://schema.org","@type":"WebSite","@id":BASE+"#site","name":NAME,"alternateName":["고모쿠랭크","Gomoku AI Ranking"],"url":BASE,"inLanguage":ALL,"publisher":ORG},
       {"@context":"https://schema.org","@type":"WebPage","name":fm(t["title"]),"description":top,"url":BASE+pre(lang),"inLanguage":lang,"dateModified":DATE,"isPartOf":{"@id":BASE+"#site"},"about":DATA},
       {"@context":"https://schema.org","@type":"ItemList","name":t["h1"],"description":top,"numberOfItems":K,"itemListOrder":"https://schema.org/ItemListOrderAscending","itemListElement":[{"@type":"ListItem","position":k,"name":r["name"],"url":f'{BASE}{pre(lang)}engines/{r["id"]}/'} for k,r in enumerate(rows,1)]}]
     dataset={"@context":"https://schema.org","@type":"Dataset",**DATA,"name":"Gomoku Rank season 0: renju engine games","description":f"{N:,} renju games between {K} engines ({', '.join(NM.values())}) at one second a move, from {len(OPS)} fixed openings with colours swapped. Includes moves, time per move, engine evaluations, results and ratings.","url":BASE+"games/","version":f"season 0, {DATE}","datePublished":"2026-12-26","dateModified":DATE,"temporalCoverage":f'{min(g["date"] for g in games)[:10]}/{DATE}',"inLanguage":"en","isAccessibleForFree":True,"keywords":["gomoku","renju","omok","wuziqi","five in a row","gomoku engine","engine rating","Elo","game records"],"measurementTechnique":["Round-robin engine games over the Gomocup protocol","Bradley–Terry rating on the Elo scale"],"variableMeasured":["Elo rating","95% rating range","game result","moves","time per move in milliseconds","engine evaluation"],"creator":ORG,**({"license":LICENSE} if LICENSE else {}),"distribution":[{"@type":"DataDownload","name":y.upper(),"encodingFormat":x,"contentUrl":BASE+"data/games."+y} for x,y in(("application/json","json"),("text/csv","csv"),("application/x-go-sgf","sgf"))]}
@@ -192,8 +198,11 @@ for lang in ALL:
 <section id="rating"><div class="w"><h2>{t["rtl"]}</h2><div class="qa">{"".join(f"<div><h3>{a}</h3><p>{b}</p></div>" for a,b in t["rt"])}</div></div></section>
 <section class="kaya"><div class="w"><h2>{t["how"]}</h2><dl class="facts">{"".join(f"<div><dt>{fm(a)}</dt><dd>{b}</dd></div>" for a,b in t["facts"])}</dl><p><a href="{L("rules/")}#openings">{t["oh"]}</a></p></div></section>
 <section id="coi"><div class="w two"><h2>{t["coi"]}</h2><p class="lg">{t["coip"]}</p></div></section>
-<section><div class="w"><h2>{t["faqh"]}</h2><div class="qa">{"".join(f"<div><h3>{a}</h3><p>{b}</p></div>" for a,b in t["faq"])}</div><p class="btns"><a class="btn" href="{REPO}/issues/new">{t["enter"]}</a></p></div></section>'''
+<section id="questions"><div class="w"><h2>{sc[2]}</h2>{seo.render(qa[:3])}<p class="btns"><a class="btn" href="{L('faq/')}">{sc[4]} ↗</a><a class="btn o" href="{REPO}/issues/new">{t["enter"]}</a></p></div></section>'''
     page(lang,"",fm(t["title"]),fm(t["desc"]),home,True,ld,("board.js","live.js","compare.js"))
+    def faq(L):
+        return f'<section class="top"><div class="w"><p class="mut">{NAME} · {TX[lang]["badge"]}</p><h1>{sc[2]}</h1><p>{fm(t["desc"])}</p>{seo.render(qa)}<h2>{sc[5]}</h2><p class="btns"><a class="btn" href="{L("rules/")}">{t["nav"][-1]}</a><a class="btn o" href="{L("games/")}">{t["nav"][1]}</a><a class="btn o" href="{L("classic/")}">{TX[lang]["classic"]}</a><a class="btn o" href="{REPO}">GitHub</a></p><p class="sm"><a href="/data/search-answers.json">JSON · 6 languages</a> · <time datetime="{seo.UPDATED}">{seo.UPDATED}</time></p></div></section>'
+    page(lang,"faq/",sc[3],fm(t['desc']),faq,True,[crumbs(lang,(t['faqh'],'faq/')),seo.schema(BASE,lang,qa)],js=(),defs=False)
     def gtable(gs):
         c=t["gcol"]
         def nm(g,s):
@@ -257,7 +266,9 @@ write("data/games.json",json.dumps(dict(season=0,license=LICENSE,credit=f"{NAME}
 with open(OUT+"/data/games.csv","w",newline="") as fh:
     c=csv.writer(fh);c.writerow("game opening black white winner reason moves date".split())
     for g in games:c.writerow([g["no"],g["opening_no"],g["black"],g["white"],["draw","black","white"][g["winner"]],g["reason"]," ".join(map(lab,g["moves"])),g["date"]])
-write("sitemap.xml",'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n'+"".join(f'<url><loc>{BASE}{u}</loc><lastmod>{DATE}</lastmod>'+("" if p is None else "".join(f'<xhtml:link rel="alternate" hreflang="{c}" href="{BASE}{pre(c)}{p}"/>' for c in ALL))+"</url>\n" for u,p in urls)+"</urlset>\n")
+write("sitemap.xml",'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n'+"".join(f'<url><loc>{BASE}{u}</loc><lastmod>{seo.UPDATED}</lastmod>'+("" if p is None else "".join(f'<xhtml:link rel="alternate" hreflang="{c}" href="{BASE}{pre(c)}{p}"/>' for c in ALL)+f'<xhtml:link rel="alternate" hreflang="x-default" href="{BASE}{p}"/>')+"</url>\n" for u,p in urls)+"</urlset>\n")
+answer_data={l:seo.questions(l,rows,diffs,DATE,N,K,T[l]['faq']) for l in ALL}
+write('data/search-answers.json',json.dumps(dict(name=NAME,url=BASE,updated=seo.UPDATED,season_data_date=DATE,answers={l:[dict(question=q,answer=a,url=f'{BASE}{pre(l)}faq/#answer-{i}') for i,(q,a) in enumerate(v,1)] for l,v in answer_data.items()}),ensure_ascii=False,indent=2)+'\n')
 write("llms.txt",f"""# {NAME}
 
 > A ranking of gomoku and renju engines, with every game published. {T["en"]["top"].format(d=DATE,**{k+q:v for k,r in zip("abc",rows) for q,v in(("",r["name"]),("r",r["elo"]))})}
@@ -277,6 +288,9 @@ Season 0: {N:,} renju games between {K} engines on a 15x15 board, one second a m
 - [Classic]({BASE}classic/): status, steps before play and differences from Blitz
 - [All games]({BASE}games/): every game with a move-by-move replay page
 - [Test rules]({BASE}rules/): clock, computer, openings, engine builds, change log
+- [Questions and answers]({BASE}faq/): benchmark scope, strongest-engine question, Elo, replay and limitations
+- [Machine-readable answers]({BASE}data/search-answers.json): the same visible answers in six languages, with source-page anchors
+- [Official video channel]({seo.YOUTUBE}): AI engine match videos
 
 ## Data
 
@@ -288,7 +302,7 @@ Licence for the data: [CC BY 4.0]({LICENSE}). Credit "{NAME}" with a link to {BA
 
 ## Languages
 
-"""+"".join(f"- [{n}]({BASE}{pre(c)})\n" for c,n in CODES))
+"""+"".join(f"- [{n}]({BASE}{pre(c)})\n" for c,n in CODES)+'\n## Questions and answers\n\n'+ '\n\n'.join(f'### {q}\n\n{a}' for q,a in answer_data['en']))
 write("robots.txt",f"User-agent: *\nAllow: /\n\nSitemap: {BASE}sitemap.xml\n");write(".nojekyll","")
 write("icon.svg",'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path fill="#e2b263" d="M0 0h32v32H0z"/><path stroke="#1b1409" d="M0 16h32M16 0v32"/><circle cx="16" cy="16" r="10" fill="#121413"/></svg>')
 write("data/audit.json",json.dumps(dict(season=0,games=N,openings=len(ops),attempts=sum(len(g["ms"]) for g in games),
@@ -296,7 +310,7 @@ write("data/audit.json",json.dumps(dict(season=0,games=N,openings=len(ops),attem
     historical_limits="No original binary or referee hashes, memory measurements or illegal move coordinates",
     sha256={k:hashlib.sha256(open(HERE+"/"+k,"rb").read().replace(b"\r\n",b"\n")).hexdigest() for k in ("arena/openings.json","data/games.json","data/prior-ratings.json","checks.py")},
     hashing="source/ paths, LF line endings",paired="A minus B, low, high, wins, draws, losses. Opening bootstrap n=1000, seed=20261226, indices 24/974 for higher rating minus lower, reverse by sign"),indent=2))
-write("404.html",f'<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Page not found | {NAME}</title><body style="font:18px/1.6 system-ui;margin:12vh 8vw"><h1>This page does not exist</h1><p><a href="/">Go to the ranking</a></p></body></html>')
+write("404.html",f'<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>Page not found | {NAME}</title><body style="font:18px/1.6 system-ui;margin:12vh 8vw"><h1>This page does not exist</h1><p><a href="/">Go to the ranking</a></p></body></html>')
 os.makedirs(OUT+"/font",exist_ok=True);shutil.copy(f"{SRC}/FONT-LICENSE.txt",OUT+"/font/OFL.txt")   # not at the top level: GitHub would take it for the licence of the whole site
 write("ui.json",json.dumps({l:{k:T[l][k] for k in ns["UI_KEYS"]} for l in ALL if l!="en"},ensure_ascii=False,separators=(",",":")))
 for x in("style.css","board.js","live.js","compare.js","sg.woff2","og.png"):

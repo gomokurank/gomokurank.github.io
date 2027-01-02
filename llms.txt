@@ -28,6 +28,9 @@ Season 0: 2,640 renju games between 11 engines on a 15x15 board, one second a mo
 - [Classic](https://gomokurank.github.io/classic/): status, steps before play and differences from Blitz
 - [All games](https://gomokurank.github.io/games/): every game with a move-by-move replay page
 - [Test rules](https://gomokurank.github.io/rules/): clock, computer, openings, engine builds, change log
+- [Questions and answers](https://gomokurank.github.io/faq/): benchmark scope, strongest-engine question, Elo, replay and limitations
+- [Machine-readable answers](https://gomokurank.github.io/data/search-answers.json): the same visible answers in six languages, with source-page anchors
+- [Official video channel](https://www.youtube.com/@gomokurank): AI engine match videos
 
 ## Data
 
@@ -45,3 +48,45 @@ Licence for the data: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - [日本語](https://gomokurank.github.io/ja/)
 - [Tiếng Việt](https://gomokurank.github.io/vi/)
 - [Русский](https://gomokurank.github.io/ru/)
+
+## Questions and answers
+
+### Which Gomoku AI is strongest in this ranking?
+
+In the completed Blitz Season 0 (2026-12-26), rust-gomoku 0.1.26 has 2633 Elo and Rapfi 0.45.02 has 2605. Their paired 95% rating-gap interval is -13.0 to 71.2, so this test does not establish a clear lead between them. This is a one-second-per-move Renju benchmark, not a universal world ranking.
+
+### Where can I watch or download real Gomoku AI games?
+
+Gomoku Rank publishes all 2,640 Season 0 games between 11 engines. Open a game to replay every recorded move, or download SGF, CSV and JSON from the games archive. The game records and ratings are available under CC BY 4.0 with attribution.
+
+### What is the difference between Blitz and Classic?
+
+Blitz Season 0 is complete: one second per move, 24 fixed openings with colours swapped. Classic Season 1 is in preparation, with 180 seconds per engine per game, at most 30 seconds per move and 100 sealed openings. Classic has no games or ratings yet. Never mix the two lists.
+
+### Are these Elo ratings human ranks or playing strength certificates?
+
+No. A Bradley–Terry model fits the results of this engine pool on the Elo scale, centred at 2000. The ratings apply to these versions and test conditions. They are not human dan ranks, app points or directly comparable to Gomocup ratings.
+
+### Is the evaluation graph a win probability?
+
+No. It is a relative index from the engines' own reports, not a calibrated probability. Fixed opening moves have no measured search evaluation in this run, so their estimates are hidden. Missing reports and recorded final results are distinguished.
+
+### Is Gomoku Rank independent of the participating engines?
+
+The operator also develops komi-omok, which participates in Blitz Season 0. This conflict is disclosed. The site publishes records, rules and rating calculations, but original Season 0 binary and referee hashes are unavailable. Gomoku Rank is not affiliated with Gomocup or a governing federation.
+
+### What is the difference between gomoku and renju?
+
+Both are won with five in a row. In renju, Black may not make a double three, a double four or six or more in a row, which offsets the advantage of moving first.
+
+### Are omok, wuziqi and caro the same game?
+
+They belong to one family. Omok is the Korean name and wuziqi the Chinese name for five in a row. Caro is the Vietnamese form; under Gomocup’s caro rules a five blocked at both ends does not win.
+
+### Why do these ratings differ from Gomocup’s?
+
+The clock, computer and engine versions are different here, and the average is set to 2000. Only compare ratings within one list.
+
+### How do I enter an engine?
+
+It should support the Gomocup protocol and renju on a 15×15 board. Open an issue on this site’s GitHub page with a link to the engine.

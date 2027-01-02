@@ -29,7 +29,7 @@ require(len(pairs)==110,"pair count")
 for key,(v,lo,hi,w,x,l) in pairs.items():
     require(w+x+l==48 and pairs['+'.join(key.split('+')[::-1])]==[-v,-hi,-lo,l,x,w],key)
 pages=list(root.rglob("*.html"))
-require(len(pages)==2731,("pages",len(pages)))
+require(len(pages)==2737,("pages",len(pages)))
 seen=set()
 for p in pages:
     html=p.read_text(encoding="utf8")
